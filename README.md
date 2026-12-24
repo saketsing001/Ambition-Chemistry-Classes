@@ -1,2 +1,257 @@
-# Ambition-Chemistry-Classes
-Coaching Management Platform for Ambition Chemistry Classes – Student App &amp; Admin Dashboard with Batch Enrollment, Fee Management, Installment Reminders, GPS-Based Attendance, Online Tests, Assignments and Student Progress Tracking.
+# Ambition Chemistry Classes 🎓
+
+A comprehensive Coaching Management Platform designed to simplify and digitize coaching institute operations. The platform consists of a **Student Mobile Application** and an **Admin/Teacher Dashboard**, providing a centralized system for student enrollment, fee collection, attendance tracking, assignments, online examinations, and academic progress monitoring.
+
+## 🚀 Project Overview
+
+Ambition Chemistry Classes aims to replace manual coaching management processes with an automated digital platform.
+
+Students can register, select batches, pay fees, access study materials, submit assignments, attempt online tests, and track their academic performance.
+
+Teachers and administrators can manage students, batches, payments, attendance, examinations, and financial reports through a dedicated dashboard.
+
+Guardians can access their linked student's information through the same Student App without requiring a separate application or portal.
+
+## ✨ Features
+
+### 1. Student Registration & Authentication
+- Student self-registration.
+- Mobile number OTP verification.
+- Student profile management.
+- Class selection (11th, 12th, Dropper).
+- Father's name and guardian mobile number.
+- Browse available batches and their details.
+- Select a batch and enroll after successful payment.
+
+### 2. Batch Management
+- Create, update, and manage batches.
+- Configure batch name, class, timing, starting date, and fees.
+- Configure one-time and installment payment plans.
+- View batch-wise enrolled students.
+- Track student enrollment counts.
+
+### 3. Fee & Payment Management
+- Online UPI/payment gateway integration.
+- One-time and installment payment options.
+- Automatic payment receipts.
+- Complete payment history.
+- Track total fees, paid fees, and remaining fees.
+- Display upcoming installment amounts and due dates.
+- Admin manual payment entry and updates.
+
+### 4. Automated Installment Reminder System
+- Automatic reminders before installment due dates.
+- Notifications on installment due dates.
+- Overdue payment alerts.
+- Notifications to students, guardians, and administrators.
+- Separate pending and overdue student lists.
+- Admin follow-up and contact status tracking.
+
+### 5. Admin Financial Dashboard
+- Total registered students.
+- Total expected fees and collected fees.
+- Remaining fee collection.
+- Today's and monthly collections.
+- Total overdue amount.
+- Upcoming installments.
+- One-time, installment, and fully paid student counts.
+- Batch-wise fee collection reports.
+
+### 6. Student Management
+- Complete registered student directory.
+- Individual student profiles.
+- Batch and enrollment information.
+- Guardian details.
+- Payment history and installment status.
+- Attendance history.
+- Test performance and assignment submissions.
+- Complete student progress reports.
+
+### 7. GPS-Based Attendance Management
+- Students mark attendance through the mobile app.
+- Live selfie/photo capture.
+- GPS location capture.
+- Location verification against the coaching institute's predefined location and permitted radius.
+- Automatic date and time recording.
+- Daily present/absent records.
+- Student-wise attendance history.
+- Absence notifications to students, guardians, and administrators.
+
+### 8. Assignment & Study Material Management
+- Teachers upload PDF notes and study materials.
+- Upload assignments and homework.
+- Set assignment deadlines.
+- Students download learning materials.
+- Online homework submission.
+- Submission status tracking:
+  - Pending
+  - Submitted
+  - Completed
+
+### 9. Online Test Management
+- Teachers create and publish online tests.
+- MCQ-based examinations.
+- Test duration configuration.
+- Start and end date configuration.
+- Chapter-wise and batch-wise tests.
+- Students attempt tests through the application.
+- Automatic MCQ evaluation.
+- Teacher evaluation of subjective answers.
+- Publish test marks and results.
+
+### 10. Student Progress Tracking
+- Total, attempted, and missed tests.
+- Total marks and average score.
+- Highest test score.
+- Previous test results.
+- Attendance percentage.
+- Assignment completion status.
+- Chapter-wise performance.
+- Overall academic progress.
+- Individual student performance reports.
+
+### 11. Guardian Access
+- Guardian mobile number linked to the student's account.
+- Guardian login through the same Student App.
+- View linked student's fee details.
+- View installment status and payment history.
+- View attendance records.
+- View test results and academic progress.
+- Guardians can pay student fees.
+- Guardians cannot modify student academic records or attendance.
+
+**Note:** No separate Guardian Portal will be developed.
+
+### 12. Notification Management
+- New assignment and test notifications.
+- Published result notifications.
+- Upcoming installment reminders.
+- Overdue payment alerts.
+- Successful payment notifications.
+- Student absence notifications.
+- Admin announcements for selected students or batches.
+
+### 13. Admin Reports & Analytics
+- Total student reports.
+- Batch-wise student reports.
+- Monthly fee collection reports.
+- Remaining fee reports.
+- Overdue installment reports.
+- One-time vs installment payment reports.
+- Attendance reports.
+- Test performance reports.
+- Student-wise academic progress reports.
+
+## 🏗️ Application Architecture
+
+The platform will have two primary interfaces:
+
+| Student Mobile App | Admin / Teacher Dashboard |
+|---|---|
+| Student Registration & Login | Financial Dashboard |
+| Guardian Access | Student Management |
+| Batch Enrollment | Batch Management |
+| Fees & Installments | Fee Management |
+| Attendance | Attendance Management |
+| Assignments & Study Materials | Assignment Management |
+| Online Tests | Test Management |
+| Results & Progress | Academic Progress |
+| Notifications | Reports & Analytics |
+
+## 🔐 Security & Data Privacy
+
+- Role-based access control.
+- Secure authentication and authorization.
+- OTP-based mobile verification.
+- Secure payment verification.
+- Server-side payment status validation.
+- Protected student and guardian information.
+- Guardian access restricted to linked student records.
+- Attendance location verification.
+- Secure APIs and database access.
+
+## 🛠️ Technology Stack
+
+The final technology stack will be documented as development progresses.
+
+- **Mobile Application:** [To be decided]
+- **Admin Dashboard:** [To be decided]
+- **Backend:** [To be decided]
+- **Database:** [To be decided]
+- **Authentication:** Mobile OTP / JWT
+- **Payment Gateway:** [To be decided]
+- **Notifications:** [To be decided]
+- **File Storage:** [To be decided]
+- **Location Services:** GPS / Location APIs
+
+## 📂 Project Structure
+
+The proposed project structure:
+
+```text
+ambition-chemistry-classes/
+│
+├── mobile-app/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── screens/
+│   │   ├── navigation/
+│   │   ├── services/
+│   │   └── utils/
+│   └── README.md
+│
+├── admin-dashboard/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── utils/
+│   └── README.md
+│
+├── backend/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   ├── services/
+│   ├── config/
+│   └── server.js
+│
+├── docs/
+│
+└── README.md
+```
+
+*This is the proposed structure; folders will be updated according to the actual implementation.*
+
+## 🗺️ Development Roadmap
+
+- [ ] Project setup and architecture.
+- [ ] Database design and backend API development.
+- [ ] Student registration and authentication.
+- [ ] Admin and teacher authentication.
+- [ ] Batch management.
+- [ ] Student enrollment.
+- [ ] Fee and payment integration.
+- [ ] Installment reminder automation.
+- [ ] Admin financial dashboard.
+- [ ] Student management.
+- [ ] GPS-based attendance.
+- [ ] Assignment and study material management.
+- [ ] Online test system.
+- [ ] Student progress tracking.
+- [ ] Guardian access.
+- [ ] Notification system.
+- [ ] Reports and analytics.
+- [ ] Security testing and deployment.
+
+## 🎯 Project Goal
+
+To build a complete digital coaching management ecosystem that reduces administrative workload, automates fee collection and attendance tracking, improves communication between students, guardians, and teachers, and provides transparent academic progress monitoring.
+
+---
+
+**Project:** Ambition Chemistry Classes  
+**Category:** Education Technology / Coaching Management System  
+**Status:** Under Development
+
