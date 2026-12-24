@@ -1,0 +1,24 @@
+# Working in Ambition Chemistry Classes
+
+## Start here
+
+- Read [.agents/CONTEXT.md](.agents/CONTEXT.md) for product context, actors, and repository status.
+- Read [.agents/SECURITY.md](.agents/SECURITY.md) before touching auth, permissions, payments, personal data, media/uploads, attendance, tests, or config.
+- Read [docs/FEATURES.md](docs/FEATURES.md) for the affected requirement and [README.md](README.md) for the English overview and roadmap.
+- Inspect the working tree with `git status --short`. Preserve unrelated changes.
+- This repo is currently in planning phase — the application stack is undecided and the `README.md` folder tree is only a proposal. Check which files exist before choosing commands.
+
+## Non-negotiable boundaries
+
+- **Two interfaces only:** Student Mobile App (also used by Guardians via linked mobile number — no separate Guardian Portal) and Admin/Teacher Dashboard.
+- **Server-side enforcement:** Enforce auth, RBAC, guardian-to-student linking, batch membership, fee math, payment verification, GPS radius, test windows, and publish gates on the server.
+- **Guardian restrictions:** Guardians may view linked student records and pay fees, but must **never** modify attendance, academic records, assignments, tests, or guardian links.
+- **Secrets & privacy:** Never hardcode secrets, add auth/OTP/payment bypasses, or commit/log OTPs, credentials, real student/guardian PII, photos, receipts, or precise GPS coordinates.
+- **Source of truth:** Keep [docs/FEATURES.md](docs/FEATURES.md) and [README.md](README.md) consistent when requirements change. Preserve [docs/Ambition_Chemistry_Classes_Feature_List.pdf](docs/Ambition_Chemistry_Classes_Feature_List.pdf) untouched.
+- **Ask before high-risk changes:** Confirm with the user before picking a stack/vendor, changing auth/RBAC/payment/PII-schema boundaries, or running destructive operations.
+
+## Before handing off
+
+- Review [.agents/README.md](.agents/README.md) for applicable security, privacy, and feature edge cases.
+- Run checks provided by the affected component when available. For docs, verify relative links, headings, and tables. Run `git diff --check` and inspect new files separately.
+- Summarize changes, checks actually run, and any unverified behavior. Clearly distinguish planned features from implemented behavior.

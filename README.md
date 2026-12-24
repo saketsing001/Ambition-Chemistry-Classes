@@ -14,6 +14,8 @@ Guardians can access their linked student's information through the same Student
 
 ## ✨ Features
 
+The [complete feature list](docs/FEATURES.md) preserves the original Hinglish requirements, including notification recipients and the responsibilities of each interface. The English overview follows below.
+
 ### 1. Student Registration & Authentication
 - Student self-registration.
 - Mobile number OTP verification.
@@ -40,10 +42,8 @@ Guardians can access their linked student's information through the same Student
 - Admin manual payment entry and updates.
 
 ### 4. Automated Installment Reminder System
-- Automatic reminders before installment due dates.
-- Notifications on installment due dates.
-- Overdue payment alerts.
-- Notifications to students, guardians, and administrators.
+- Automatic reminders before installment due dates and on due dates (student and guardian).
+- Overdue payment alerts after due dates (student, guardian, and admin).
 - Separate pending and overdue student lists.
 - Admin follow-up and contact status tracking.
 
@@ -125,10 +125,10 @@ Guardians can access their linked student's information through the same Student
 ### 12. Notification Management
 - New assignment and test notifications.
 - Published result notifications.
-- Upcoming installment reminders.
-- Overdue payment alerts.
-- Successful payment notifications.
-- Student absence notifications.
+- Upcoming installment reminders (student and guardian).
+- Overdue payment alerts (student, guardian, and admin).
+- Successful payment notifications (student and admin).
+- Student absence notifications (student, guardian, and admin).
 - Admin announcements for selected students or batches.
 
 ### 13. Admin Reports & Analytics
@@ -141,6 +141,15 @@ Guardians can access their linked student's information through the same Student
 - Attendance reports.
 - Test performance reports.
 - Student-wise academic progress reports.
+
+## Repository setup
+
+This repository currently contains planning documents. There are no application dependencies, build commands or test suites yet.
+
+- Read the [feature specification](docs/FEATURES.md) before changing product scope.
+- Follow [AGENTS.md](AGENTS.md) for agent-assisted work.
+- Review [.agents/CONTEXT.md](.agents/CONTEXT.md) for project context, [.agents/SECURITY.md](.agents/SECURITY.md) for security and privacy guardrails, and [.agents/README.md](.agents/README.md) for the pre-handoff checklist.
+- Keep secrets in local environment files. Use placeholder values in any shared `.env.example`.
 
 ## 🏗️ Application Architecture
 
