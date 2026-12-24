@@ -5,6 +5,7 @@
 - Read [.agents/CONTEXT.md](.agents/CONTEXT.md) for product context, actors, and repository status.
 - Read [.agents/SECURITY.md](.agents/SECURITY.md) before touching auth, permissions, payments, personal data, media/uploads, attendance, tests, or config.
 - Read [docs/FEATURES.md](docs/FEATURES.md) for the affected requirement and [README.md](README.md) for the English overview and roadmap.
+- For any UI design or frontend development task, first read and strictly follow [docs/designs/design.md](docs/designs/design.md). If more detailed specifications, component guidelines, or design patterns are required, consult only the relevant sections of [docs/designs/design-reference.md](docs/designs/design-reference.md). Maintain visual consistency and reuse existing design tokens and components. Avoid loading the entire reference file unless necessary.
 - Inspect the working tree with `git status --short`. Preserve unrelated changes.
 - This repo is currently in planning phase — the application stack is undecided and the `README.md` folder tree is only a proposal. Check which files exist before choosing commands.
 

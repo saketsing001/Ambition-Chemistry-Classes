@@ -16,6 +16,7 @@ google-services.json
 GoogleService-Info.plist
 serviceAccountKey*.json
 firebase-adminsdk*.json
+*.fig
 
 # Local databases, dumps and private user data
 *.sqlite
