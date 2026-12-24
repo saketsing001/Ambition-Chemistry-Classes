@@ -45,6 +45,5 @@ Apply every row relevant to your change.
 
 - Follow all relative links and check headings and Markdown tables.
 - Confirm [README.md](../README.md) and [docs/FEATURES.md](../docs/FEATURES.md) agree on roles, permissions, feature scope, and notification recipients.
-- Preserve [docs/Ambition_Chemistry_Classes_Feature_List.pdf](../docs/Ambition_Chemistry_Classes_Feature_List.pdf) untouched.
 - Run `git diff --check` and inspect new/untracked files separately.
 - Distinguish **planned** behavior from **implemented** behavior in your handoff summary.

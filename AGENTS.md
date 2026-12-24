@@ -14,7 +14,7 @@
 - **Server-side enforcement:** Enforce auth, RBAC, guardian-to-student linking, batch membership, fee math, payment verification, GPS radius, test windows, and publish gates on the server.
 - **Guardian restrictions:** Guardians may view linked student records and pay fees, but must **never** modify attendance, academic records, assignments, tests, or guardian links.
 - **Secrets & privacy:** Never hardcode secrets, add auth/OTP/payment bypasses, or commit/log OTPs, credentials, real student/guardian PII, photos, receipts, or precise GPS coordinates.
-- **Source of truth:** Keep [docs/FEATURES.md](docs/FEATURES.md) and [README.md](README.md) consistent when requirements change. Preserve [docs/Ambition_Chemistry_Classes_Feature_List.pdf](docs/Ambition_Chemistry_Classes_Feature_List.pdf) untouched.
+- **Source of truth:** Treat [docs/FEATURES.md](docs/FEATURES.md) as the canonical feature specification and keep it consistent with [README.md](README.md) when requirements change.
 - **Ask before high-risk changes:** Confirm with the user before picking a stack/vendor, changing auth/RBAC/payment/PII-schema boundaries, or running destructive operations.
 
 ## Before handing off

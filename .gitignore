@@ -64,3 +64,6 @@ Thumbs.db
 
 # Private agent notes
 .agents/local/
+
+# Local reference documents kept out of Git
+docs/Ambition_Chemistry_Classes_Feature_List.pdf

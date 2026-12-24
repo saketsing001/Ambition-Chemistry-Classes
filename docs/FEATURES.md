@@ -1,7 +1,5 @@
 # Ambition Chemistry Classes - Complete App Feature List
 
-[Original PDF](Ambition_Chemistry_Classes_Feature_List.pdf)
-
 ## Project Overview
 
 A coaching management platform with two interfaces. These are a Student Mobile App (also used by guardians through the linked student's account) and an Admin/Teacher Dashboard.

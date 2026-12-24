@@ -2,7 +2,7 @@
 
 Read this before designing schemas, APIs, screens, or tests for Ambition Chemistry Classes.
 For security and authorization rules, see [SECURITY.md](SECURITY.md).
-For the exact requirement wording, see [docs/FEATURES.md](../docs/FEATURES.md) (preserved from the [original PDF](../docs/Ambition_Chemistry_Classes_Feature_List.pdf)).
+For the exact requirement wording, see [docs/FEATURES.md](../docs/FEATURES.md).
 
 ## What this product is
 
@@ -65,9 +65,8 @@ Agents should keep these invariants consistent across backend, mobile, and dashb
 When documents disagree, treat them in this order and flag/reconcile the mismatch:
 
 1. User's explicit instruction in the current conversation.
-2. [docs/Ambition_Chemistry_Classes_Feature_List.pdf](../docs/Ambition_Chemistry_Classes_Feature_List.pdf) (original reference — never overwrite or delete).
-3. [docs/FEATURES.md](../docs/FEATURES.md) (detailed Hinglish specification matching the PDF).
-4. [README.md](../README.md) (English overview and roadmap).
+2. [docs/FEATURES.md](../docs/FEATURES.md) (canonical detailed Hinglish specification).
+3. [README.md](../README.md) (English overview and roadmap).
 
 When changing product scope, update [docs/FEATURES.md](../docs/FEATURES.md) and [README.md](../README.md) together, and review [SECURITY.md](SECURITY.md) and [.agents/README.md](README.md) (the review checklist) if permissions or data flows change.
 

@@ -6,7 +6,6 @@
 
 - [ ] Matches `docs/FEATURES.md` (no unintended scope creep, no separate Guardian Portal).
 - [ ] `docs/FEATURES.md` and `README.md` remain consistent if requirements or recipients changed.
-- [ ] `docs/Ambition_Chemistry_Classes_Feature_List.pdf` is untouched.
 - [ ] Planned behavior is clearly distinguished from implemented behavior.
 
 ## Security & privacy check
