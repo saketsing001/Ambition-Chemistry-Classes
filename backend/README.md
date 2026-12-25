@@ -73,8 +73,12 @@ Run `pnpm --filter api test:identity` from the workspace root after local Postgr
 | Verified registration, catalogue selection, logout and fresh OTP login | Passed. Registration and selection each replayed with HTTP 200 and the original IDs. |
 | Persisted state after retries | One profile, one open pending selection, zero guardian links. One registration key and two selection keys including an expired key. The batch retained one active member, seeded separately. |
 | Session visibility | Pending student saw an empty list and a filtered 404. The enrolled student saw the lesson. |
-| Published material | Branch run passed 23 with one skip. An isolated build with [PR #24](https://github.com/saketsing001/Ambition-Chemistry-Classes/pull/24) FilesModule at 2827a6a registered alongside the other modules passed all 24. The enrolled student received the uploaded bytes (200). The pending student received 404. |
+| Published material | Branch run passed 24 with three skips (#6, #8, #9). An isolated build with [PR #24](https://github.com/saketsing001/Ambition-Chemistry-Classes/pull/24) FilesModule at 2827a6a registered alongside the other modules passed 25 with two skips (#8, #9). The enrolled student received the uploaded bytes (200). The pending student received 404. |
 | #8 directory and roster | Open. Confirm staff can find the pending student and the roster API excludes that student from rows and totals. Current counts come from PostgreSQL. |
 | #9 guardian access | Open. Use separate linked and unrelated guardian sessions, revoke the link and repeat the read with the same session. |
+
+The same authenticated student receives 404, 200 and 404 for the protected schedule and, with #24, the file as a synthetic membership starts and ends. The active count changes from one to two and back to one. The original pending choice resumes after expiry.
+
+The #8 and #9 tests use local OTP sessions and probe the proposed routes. An undocumented 404 from the initial authorized probe skips that check. Confirm list envelopes, student IDs, pagination and roster totals against the published contracts when available. A skip leaves the check open.
 
 The file test runs automatically when the files module source is present. It uses temporary private storage, a verified teacher upload and a database fixture for publication. Rerun after integration before closing #11.

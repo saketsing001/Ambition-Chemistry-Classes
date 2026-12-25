@@ -40,10 +40,14 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
     t.after(() => rm(storage, { recursive: true, force: true }))
     Object.assign(process.env, { FILE_STORAGE_PROVIDER: 'local', LOCAL_STORAGE_DIR: storage })
   }
-  app = await createApp()
-  await app.listen(0, '127.0.0.1')
-  const db = app.get(PrismaService)
-  const base = await app.getUrl() + '/v1'
+  let db, base
+  async function startServer() {
+    app = await createApp()
+    await app.listen(0, '127.0.0.1')
+    db = app.get(PrismaService)
+    base = await app.getUrl() + '/v1'
+  }
+  await startServer()
   const inbox = 'http://127.0.0.1:14001/'
   const phone = n => '+120255501' + n
   const post = (path, body, headers = {}) => fetch(base + path, {
@@ -150,6 +154,9 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       assert.ok((await db.challenge.findUnique({ where: { id } })).invalidatedAt)
     } finally { provider.send = original }
   })
+  // Keep the earlier OTP abuse cases out of the student journey's per-IP rate window.
+  await app.close()
+  await startServer()
   const login = async n => {
     const response = await verify(await challenge(n))
     assert.equal(response.status, 200)
@@ -159,16 +166,18 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
     await require('./registration-http.cjs')(t, { base, db, login, post, session })
   })
   await t.test('pending batch selections', async t => {
-    const loginTeacher = async () => {
-      const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(62)).digest('hex')
-      const teacher = await db.account.create({ data: {
-        phoneLookup, verifiedAt: new Date(), grants: { create: { role: 'TEACHER' } },
+    const loginGranted = async (n, role) => {
+      const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(n)).digest('hex')
+      const { id } = await db.account.create({ data: {
+        phoneLookup, verifiedAt: new Date(), grants: { create: { role } },
       } })
-      const response = await verify(await challenge(62, 'TEACHER'))
+      const response = await verify(await challenge(n, role))
       assert.equal(response.status, 200)
-      return { id: teacher.id, cookie: response.headers.get('set-cookie').split(';')[0] }
+      const headers = role === 'GUARDIAN' ? bearer((await response.json()).token)
+        : { cookie: response.headers.get('set-cookie').split(';')[0] }
+      return { id, headers }
     }
-    await require('./selections-http.cjs')(t, { base, db, login, post, loginTeacher, withFiles })
+    await require('./selections-http.cjs')(t, { base, db, login, post, loginGranted, withFiles })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'
