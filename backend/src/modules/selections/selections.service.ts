@@ -39,7 +39,8 @@ export class SelectionsService {
     const rows = await this.db.enrollment.findMany({
       where: {
         studentId: student.id, ...pending,
-        batch: { level: student.level, archivedAt: null, enrollments: { none: membershipFor(student.id) } },
+        batch: { level: student.level, archivedAt: null, plans: { some: { retiredAt: null } },
+          enrollments: { none: membershipFor(student.id) } },
         OR: [{ planId: null }, { plan: { retiredAt: null } }],
       },
       orderBy: [{ selectedAt: 'desc' }, { id: 'desc' }],
@@ -67,11 +68,13 @@ export class SelectionsService {
         SELECT id FROM "Batch" WHERE id = ${batchId}::uuid AND "archivedAt" IS NULL
           AND level = ${student.level}::"Level" FOR SHARE`
       if (!batches.length) fail(404, 'BATCH_UNAVAILABLE', 'Choose an available batch for your class.')
-      if (planId) {
-        const plans = await tx.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "FeePlan" WHERE id = ${planId}::uuid AND "batchId" = ${batchId}::uuid
-            AND "retiredAt" IS NULL FOR SHARE`
-        if (!plans.length) fail(400, 'PLAN_UNAVAILABLE', 'Choose a current plan for this batch.')
+      const plans = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "FeePlan" WHERE "batchId" = ${batchId}::uuid
+          AND "retiredAt" IS NULL AND (${planId}::uuid IS NULL OR id = ${planId}::uuid)
+        LIMIT 1 FOR SHARE`
+      if (!plans.length) {
+        if (planId) fail(400, 'PLAN_UNAVAILABLE', 'Choose a current plan for this batch.')
+        fail(404, 'BATCH_UNAVAILABLE', 'Choose an available batch for your class.')
       }
 
       const target = { studentId: student.id, batchId }

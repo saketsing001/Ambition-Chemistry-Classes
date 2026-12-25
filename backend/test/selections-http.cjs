@@ -14,7 +14,8 @@ module.exports = async function selections(t, { base, db, login, post }) {
     return (await r.json()).id
   }
   const batch = (level = 'CLASS_11') => db.batch.create({
-    data: { name: 'Synthetic', level, timing: 'Morning', startsOn: new Date(), timeZone: 'Asia/Kolkata' },
+    data: { name: 'Synthetic', level, medium: 'ENGLISH', defaultWeekdays: ['MON'],
+      defaultStartTime: new Date('1970-01-01T09:00:00Z'), defaultEndTime: new Date('1970-01-01T10:00:00Z'), startsOn: new Date(), timeZone: 'Asia/Kolkata' },
   })
   const plan = (batchId, version = 1) => db.feePlan.create({
     data: { batchId, kind: 'ONE_TIME', version, totalPaise: 100n },
@@ -24,7 +25,14 @@ module.exports = async function selections(t, { base, db, login, post }) {
   const wrongClass = await batch('CLASS_12')
   const offer = await plan(batchId)
   const otherOffer = await plan(second.id)
-  const choice = { batchId, planId: offer.id }
+  await plan(wrongClass.id)
+  const unavailable = await batch()
+  const catalogue = await (await fetch(base + '/batches?classLevel=11th')).json()
+  assert.ok(catalogue.some(row => row.id === batchId))
+  assert.ok(!catalogue.some(row => [wrongClass.id, unavailable.id].includes(row.id)))
+  const detail = await (await fetch(base + '/batches/' + batchId)).json()
+  const choice = { batchId: detail.id, planId: detail.plans[0].id }
+  assert.deepEqual(choice, { batchId, planId: offer.id })
   const roster = () => db.enrollment.count({ where: {
     batchId, startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
   } })
@@ -49,7 +57,7 @@ module.exports = async function selections(t, { base, db, login, post }) {
       { planId: otherOffer.id }, { batchId: 'bad' }, { planId: randomUUID() }]) {
       assert.equal((await save({ ...choice, ...extra })).status, 400)
     }
-    for (const id of [wrongClass.id, randomUUID()]) assert.equal((await save({ batchId: id })).status, 404)
+    for (const id of [wrongClass.id, unavailable.id, randomUUID()]) assert.equal((await save({ batchId: id })).status, 404)
     assert.equal((await save(choice, 'first', other)).status, 409)
     assert.equal(await db.enrollment.count({ where: { studentId } }), 0)
   })
@@ -80,8 +88,16 @@ module.exports = async function selections(t, { base, db, login, post }) {
     assert.equal(await roster(), 1)
     assert.deepEqual(await (await list(other)).json(), [])
     const lesson = await db.classSession.create({ data: {
-      batchId, startsAt: new Date(), closesAt: new Date(Date.now() + 60000), locationPolicyVersion: 'fixture',
+      batchId, startsAt: new Date(Date.now() + 3600000), endsAt: new Date(Date.now() + 7200000),
+      closesAt: new Date(Date.now() + 5400000), locationPolicyVersion: 'fixture',
     } })
+    const sessions = base + '/me/sessions'
+    const filtered = sessions + '?batchId=' + batchId
+    assert.deepEqual(await (await fetch(sessions, { headers: auth })).json(), { items: [] })
+    assert.equal((await fetch(filtered, { headers: auth })).status, 404)
+    const enrolled = await fetch(filtered, { headers: other })
+    assert.equal(enrolled.status, 200)
+    assert.deepEqual((await enrolled.json()).items.map(item => item.id), [lesson.id])
     await assert.rejects(db.attendance.create({ data: {
       sessionId: lesson.id, enrollmentId: rows[0].id, batchId, result: 'ABSENT',
     } }), /selection cannot own attendance/i)
@@ -94,6 +110,9 @@ module.exports = async function selections(t, { base, db, login, post }) {
     assert.equal((await list()).status, 401)
     await delay(2050) // Wait for the test provider's two-second resend cooldown.
     auth = await login(60)
+    const replay = await post('/students', registration, { ...auth, 'Idempotency-Key': 'first' })
+    assert.equal(replay.status, 200)
+    assert.equal((await replay.json()).id, studentId)
     const resumed = await list()
     assert.equal(resumed.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await resumed.json(), previous)
@@ -111,6 +130,10 @@ module.exports = async function selections(t, { base, db, login, post }) {
     assert.equal(bare.status, 201)
     assert.equal((await bare.json()).planId, null)
     assert.equal((await (await list()).json()).length, 2)
+    await db.feePlan.update({ where: { id: otherOffer.id }, data: { retiredAt: new Date() } })
+    assert.deepEqual(await (await list()).json(), previous)
+    assert.equal((await save({ batchId: second.id }, 'without-plan')).status, 404)
+    await db.feePlan.update({ where: { id: otherOffer.id }, data: { retiredAt: null } })
     const priced = await save({ batchId: second.id, planId: otherOffer.id }, 'with-plan')
     assert.equal(priced.status, 201)
     assert.equal((await save({ batchId: second.id }, 'without-plan')).status, 409)

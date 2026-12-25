@@ -50,7 +50,7 @@ After registration, send `POST /v1/me/selections` with the student bearer token,
 ```
 
 - A new choice returns 201. Identical pending choices return 200. Retries with the same key require equivalent input, the same active grant and an unchanged current choice within 24 hours. Changed input or an invalidated key returns 409.
-- The batch must be unarchived and match the student's level. A supplied plan must be current and belong to the batch. Omit the plan or send null to choose it later. Use a new key to add the first plan or replace a retired one. A conflicting current plan returns 409.
+- The batch must be unarchived, match the student's level and have at least one active plan on save and resume. A supplied plan must be current and belong to the batch. Omit the plan or send null to choose it later. Use a new key to add the first plan or replace a retired one. A conflicting current plan returns 409.
 - Use `GET /v1/me/selections` without parameters after signing in again. It returns the student's eligible pending choices newest first, or an empty array. Both routes require completed registration. Current and scheduled memberships supersede a pending choice.
 - Pending rows have no start time and do not change roster counts. Neither route grants access, activates membership or processes payment.
 

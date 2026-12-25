@@ -1571,7 +1571,7 @@
         ],
         "operationId": "saveMySelection",
         "summary": "Save a pending choice without granting enrollment",
-        "description": "STUDENT only. Requires a non-archived, class-matched batch and an optional current plan for that batch. Retry with the same key and equivalent input within 24 hours. Use a fresh key to add the first plan or replace a retired plan. No query parameters.",
+        "description": "STUDENT only. Requires a non-archived, class-matched batch with at least one active plan. Choosing a current plan for that batch is optional. Retry with the same key and equivalent input within 24 hours. Use a fresh key to add the first plan or replace a retired plan. No query parameters.",
         "parameters": [
           {
             "in": "header",
