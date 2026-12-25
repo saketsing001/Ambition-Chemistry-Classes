@@ -2,6 +2,8 @@
 
 **Draft 0.1 · Pending approval · PostgreSQL + Prisma**
 
+[Open the editable Priority 1 ER diagram in Eraser](https://app.eraser.io/workspace/p02mNIY10dofM7ITnTZf?origin=share). Use Canvas to trace relationships and Document for the composite keys and review notes. The diagrams below are available without Eraser access.
+
 Review the [proposed field definitions, keys and indexes](proposals/priority-1.prisma) beside the [feature list](FEATURES.md). This file describes a possible application schema. The [active demo schema](../backend/prisma/schema.prisma), migrations and [seed workflow](DATABASE.md) remain separate. Never migrate or generate a runtime client from the draft.
 
 The most important distinction is **registered → selected → enrolled**. If a student registers and picks a batch, Ayush's directory should find the student, Alok's profile should resume the selection, and Yash's membership check should still deny Kishan's private files. The roster count must stay unchanged.
