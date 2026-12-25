@@ -148,7 +148,9 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 ## Repository setup
 
-The workspace contains a NestJS health endpoint, a Next.js dashboard starter and an Expo mobile starter. Both clients check API reachability. Product features are planned.
+For a complete login walkthrough, see the [Issue #5 authentication guide](docs/ISSUE_5_AUTH_HANDOFF.md). It covers local OTP setup, API examples, design patterns, function descriptions and test results.
+
+The workspace contains a NestJS API with [OTP and session routes](backend/README.md), a Next.js dashboard starter and an Expo mobile starter. Both clients check API reachability. The clients do not yet implement login.
 
 Use Node.js 24.13+ within the 24.x line and pnpm 10.34.10. If pnpm is unavailable, substitute `npx --yes pnpm@10.34.10` for `pnpm` in the commands below.
 
@@ -204,7 +206,7 @@ The student and guardian app will share a TypeScript codebase across Android and
 - **Admin Dashboard:** Next.js with TypeScript
 - **Backend:** NestJS on Node.js
 - **Database:** PostgreSQL with Prisma
-- **Authentication:** Mobile OTP / JWT
+- **Authentication:** Mobile OTP with revocable opaque sessions
 - **Payment Gateway:** [To be decided]
 - **Notifications:** [To be decided]
 - **File Storage:** [To be decided]

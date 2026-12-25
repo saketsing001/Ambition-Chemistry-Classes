@@ -1,11 +1,11 @@
 # Proposed API contracts
 
-**Phase 0 review draft.** Only `GET /v1/health` runs today. The [OpenAPI file](../backend/contracts/openapi.json) also has an example catalogue. Keep its existing list shape and class labels compatible. The routes below are candidates for review alongside [schema decisions D1–D8](DATABASE_SCHEMA.md). No endpoint here grants a new permission.
+Health and the four #5 identity operations are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). The catalogue remains an example. Other operations below are proposals.
 
 ## Common conventions
 
 - Prefix paths with `/v1`. Use JSON except for the approved private file transfer mechanism. Return opaque string IDs, ISO 8601 UTC instants and calendar dates as YYYY-MM-DD. Format times in the batch time zone.
-- Resolve the principal, active role, links and enrollment on the server. Treat path IDs as targets only. Scope before filtering, counting or paginating. Return minimal fields per role. Auth transport, staff provisioning and guardian verification require approval.
+- Resolve the principal, active role, links and enrollment on the server. Treat path IDs as targets only. Scope before filtering, counting or paginating. Return minimal fields per role. Staff provisioning and guardian-link verification remain separate workflows.
 - Staff lists accept `cursor` and bounded `limit`. Proposed default 25 and maximum 100. Return `items`, `nextCursor` and authorized `total`. Sort by stable key plus ID. Reset the cursor if filters change. Keep public catalogue responses as arrays until a versioned change is agreed.
 - Use `201` for creation, `200` for reads, updates and accepted replays, and `204` for successful revocation. Use a client-generated `Idempotency-Key` for retried creation, submission and publish operations. Same actor, role, route, key and equivalent body return the original resource after fresh authorization. Changed payload returns `409`. Use a revision or conditional write for competing edits.
 - Errors use a stable code and safe message. Proposed example `{"error":{"code":"SELECTION_CLOSED","message":"Choose an available batch."}}`. Use 400 for invalid input, 401 for missing or expired identity, 403 for denied actions, 404 to conceal inaccessible records, 409 for conflicts, 413 for oversize files, 429 for throttling and 503 for unavailable dependencies. Avoid exposing identity existence or provider details.
@@ -16,8 +16,8 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 
 | Issue | Proposed operation | Request → successful response | Access and failure case |
 | --- | --- | --- | --- |
-| #5 Yash | POST /auth/challenges and /auth/verify | Destination and purpose → opaque challenge and expiry. Verification → scoped session or registration context. | Public initiation with rate limits. Reject replay and expiry. Never echo codes. |
-| #5 Yash | GET /me/session and POST /auth/logout | Verified context → role and allowed account state. Logout ends session. | Staff sign-in mechanism pending D1. Deny revoked grants. |
+| #5 Yash | POST /auth/challenges and /auth/verify | Phone and role → challenge ID and expiry. Challenge ID and code → scoped session. | Public initiation with rate limits. Reject replay and expiry. Never echo codes. |
+| #5 Yash | GET /me/session and POST /auth/logout | Verified context → role and allowed account state. Logout ends session. | Staff require an existing grant and use a secure cookie. Deny revoked grants. |
 | #3 Alok | POST /students and GET /me/student | Name, classLevel, fatherName, proposed guardian mobile → own profile and registration status | Verified identity only. Duplicate profile cannot change ownership. Guardian contact creates no link. |
 | #4 Ayush | GET /batches and /batches/{id} | Class filter → public summaries or detail with schedule and plan versions | Return only available offers. No student or staff data. |
 | #4 Ayush | POST /staff/batches and PATCH /staff/batches/{id} | Name, classLevel, timing, startsOn, timeZone and plan terms → saved batch | Admin only. Validate positive amounts and schedule sum. Retire old plans without rewriting prior terms. |
