@@ -128,11 +128,11 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 
 **Owner** Ayush Maurya / **Review with** Kishan (@kishan-7070)
 
-§6, §7, §12 · Use #8 and #9. Agree first on attendance reads with Yash (#13) and audience delivery with Kishan (#10).
+§6, §7, §12 · Uses #4, #5, #8, and v3 schema (`Enrollment` with nullable `startsAt`). Uses `DirectoryAccess` + `AnnouncementsAccess` until #9 lands; tests attendance reads against synthetic `Attendance` fixtures until #13 merges; writes transactional `ANNOUNCEMENT_PUBLISHED` `OutboxEvent` records for #10.
 
-- [ ] Provide scoped batch-by-date roster and individual history reads using Yash’s source records. Distinguish unmarked sessions from absence.
-- [ ] Accept admin announcements for selected students or batches. Delegate recipient resolution and delivery to #10.
-- [ ] Verify teacher scope, unauthorized announcements, overlapping targets and agreement with persisted attendance.
+- [ ] Provide scoped batch-by-date roster (`GET /staff/batches/:id/attendance`) and individual history (`GET /students/:id/attendance`) keeping `UNMARKED` distinct from `ABSENT` and cancelled sessions separate. Never expose `evidenceId`, photos, or GPS coordinates.
+- [ ] Accept admin announcements (`POST /staff/announcements`) with atomic target validation, overlapping-target deduplication, `Idempotency-Key` verifying `grantId`, `AuditEntry`, and one `ANNOUNCEMENT_PUBLISHED` `OutboxEvent` (no PII). Delegate recipient resolution and delivery to #10.
+- [ ] Verify teacher scope (`ACTIVE` enrollment only), guardian/revoked-link isolation, unauthorized announcements, overlapping targets, atomic rollback, and agreement with persisted attendance.
 
 ### Day 3 · [#13](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/13) Record attendance and produce absence events
 
