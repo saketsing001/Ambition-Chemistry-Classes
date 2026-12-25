@@ -153,6 +153,8 @@ This repository currently contains planning documents. There are no application 
 
 ## 🏗️ Application Architecture
 
+See the [capacity and reliability plan](docs/CAPACITY.md) for proposed peak workloads, mobile recovery behavior, and release checks.
+
 The platform will have two primary interfaces:
 
 | Student Mobile App | Admin / Teacher Dashboard |
@@ -181,9 +183,9 @@ The platform will have two primary interfaces:
 
 ## 🛠️ Technology Stack
 
-The final technology stack will be documented as development progresses.
+The student and guardian app will share a TypeScript codebase across Android and iOS. Expo provides camera and location modules for attendance and a hosted iOS build option for development from Windows. Use development builds to test native integrations on both platforms. Verify the selected payment SDK's checkout and return flow on physical devices before committing to a gateway.
 
-- **Mobile Application:** [To be decided]
+- **Mobile Application:** React Native with Expo and TypeScript (Android and iOS, planned)
 - **Admin Dashboard:** [To be decided]
 - **Backend:** [To be decided]
 - **Database:** [To be decided]
@@ -195,45 +197,38 @@ The final technology stack will be documented as development progresses.
 
 ## 📂 Project Structure
 
-The proposed project structure:
+The four project skills are available under `.agents/skills/`. The application directories below are proposed. Only create shared packages when multiple applications use them.
 
 ```text
 ambition-chemistry-classes/
-│
-├── mobile-app/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── screens/
-│   │   ├── navigation/
-│   │   ├── services/
-│   │   └── utils/
-│   └── README.md
-│
-├── admin-dashboard/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── utils/
-│   └── README.md
-│
-├── backend/
-│   ├── controllers/
-│   ├── models/
-│   ├── routes/
-│   ├── middleware/
-│   ├── services/
-│   ├── config/
-│   └── server.js
-│
-├── docs/
-│
-└── README.md
+├── .agents/skills/
+│   ├── ambition-mobile/
+│   ├── ambition-dashboard/
+│   ├── ambition-backend/
+│   └── ambition-load-testing/
+├── apps/
+│   ├── mobile/             # Expo student and guardian app
+│   ├── dashboard/          # Admin and teacher web app
+│   └── api/                # Domain modules and background jobs
+├── packages/
+│   └── contracts/          # Shared API types and validation
+├── tests/
+│   └── load/               # Synthetic capacity scenarios
+└── docs/
 ```
 
-*This is the proposed structure; folders will be updated according to the actual implementation.*
+| Project skill | Use for |
+|---|---|
+| [ambition-mobile](.agents/skills/ambition-mobile/SKILL.md) | Device permissions, role switching and interrupted exam or payment flows |
+| [ambition-dashboard](.agents/skills/ambition-dashboard/SKILL.md) | Staff permissions, directories, grading and financial reports |
+| [ambition-backend](.agents/skills/ambition-backend/SKILL.md) | API contracts, concurrent writes, payment retries and notification jobs |
+| [ambition-load-testing](.agents/skills/ambition-load-testing/SKILL.md) | Peak workloads, recovery scenarios and data reconciliation |
+
+The proposed TypeScript stack pairs Next.js for the dashboard with NestJS and PostgreSQL for the API. These choices remain open until confirmed.
 
 ## 🗺️ Development Roadmap
+
+Start with the [client demo and MVP roadmap](docs/MVP_ROADMAP.md). It targets a December 28 preview and a December 31, 2026 client demo of the student test and teacher publication workflow. The checklist below covers the full product.
 
 - [ ] Project setup and architecture.
 - [ ] Database design and backend API development.
