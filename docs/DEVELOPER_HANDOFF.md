@@ -59,6 +59,8 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 
 - [ ] Implement approved OTP request and verification with expiry, single use and rate limits. Keep codes out of logs and responses.
 - [ ] Derive identity and role on the server. Enforce staff scope, session expiry and revocation.
+- [ ] Require a [manually provisioned staff account](DATABASE.md#manual-staff-provisioning) and active grant before issuing a dashboard session. Never create staff grants during registration or login.
+- [ ] Test approved teacher and admin access, denied unassigned batches, disabled accounts, revoked grants and attempts to request a staff role through student registration.
 - [ ] Test expired, replayed and invalid codes and denied staff access. Alok owns profile and selection writes.
 
 ### Day 1 · [#6](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/6) Protect attendance and coursework files

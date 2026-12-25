@@ -21,6 +21,7 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 #### 1. Student Registration & Authentication
 - Student self-registration.
 - Mobile number OTP verification.
+- Staff sign-in requires a [manually provisioned teacher or admin account](docs/DATABASE.md#manual-staff-provisioning). The dashboard has no staff sign-up.
 - Student profile management.
 - Class selection (11th, 12th, Dropper).
 - Father's name and guardian mobile number.

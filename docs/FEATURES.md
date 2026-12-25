@@ -12,6 +12,7 @@ Sections follow build order. Original feature numbers stay fixed for cross-refer
 
 - Student khud app install karke register kar sake.
 - Mobile number OTP verification.
+- Only pre-authorized teachers and admins can sign in to the dashboard. An authorized operator must manually add the account and staff role to the database before first sign-in. Public registration cannot grant staff roles.
 - Personal details, class (11th / 12th / Dropper), father's name aur guardian mobile number.
 - Available batches aur unki details dekh sake.
 - Student khud batch select kare.

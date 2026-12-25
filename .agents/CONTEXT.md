@@ -30,7 +30,7 @@ There are exactly **two interfaces**:
 | Teacher | Admin / Teacher Dashboard | Upload notes/assignments, set deadlines, create/publish tests, evaluate subjective answers, publish results | Should not automatically get financial/admin-only privileges unless explicitly authorized |
 | Admin | Admin / Teacher Dashboard | Manage batches, fee/installment plans, manual payment entries, overdue follow-ups, student directory, announcements, financial dashboard, and reports | Sensitive actions (manual payments, record edits, role/link changes) must be audited |
 
-> The [role matrix](SECURITY.md) governs current permissions. Staff provisioning and guardian link policies are [open decisions](../docs/DATABASE_SCHEMA.md#decisions-for-the-team). Never infer broader access from a shared UI or phone number.
+> The [role matrix](SECURITY.md) governs current permissions. Teachers and admins require [manual database provisioning](../docs/DATABASE.md#manual-staff-provisioning). Staff authentication and guardian link policies remain [open decisions](../docs/DATABASE_SCHEMA.md#decisions-for-the-team). Never infer broader access from a shared UI or phone number.
 
 ## Core domain lifecycles
 

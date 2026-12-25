@@ -25,6 +25,17 @@ If pnpm is missing, replace `pnpm` with `npx --yes pnpm@10.34.10`. Setup creates
 
 Run `pnpm db:setup` again after pulling new migrations or fixtures. Rerunning is safe for existing rows. It does not synchronize edits or restore modified values.
 
+## Manual staff provisioning
+
+Teachers and admins have sign-in only. An authorized database operator must provision each approved staff member before their first dashboard login. The demo seed creates no staff credentials or application role grants.
+
+1. Confirm the approved identity and role. Create an `Account` or verify ownership of an existing one before reuse. Leave `verifiedAt` unset until identity verification succeeds.
+2. Add a `RoleGrant` for that account with exactly the approved role, `TEACHER` or `ADMIN`. Record the approval and operator in the audit trail. Document the first admin's approval separately if no application actor exists yet.
+3. For a teacher, add a `TeachingAssignment` for each approved batch. Check both the active role and the batch assignment on staff requests.
+4. On removal, revoke the grant and its sessions, end any affected teaching assignments and audit the change. Preserve the historical records.
+
+This is the provisioning policy. The [staff sign-in method](DATABASE_SCHEMA.md#decisions-for-the-team) and identity storage format are still open. Do not insert raw phone numbers into lookup fields or treat a manually created account as proof of identity.
+
 ## Check the data
 
 Run this command from the root to open the database console.
