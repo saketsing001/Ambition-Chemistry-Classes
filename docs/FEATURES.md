@@ -21,7 +21,9 @@ Sections follow build order. Original feature numbers stay fixed for cross-refer
 ### 2. Batch Management
 
 - Admin naye batches create aur manage kar sake.
-- Batch name, class, timing, starting date aur total fees set kar sake.
+- Batch name, class, medium (`HINDI` / `ENGLISH`), default start/end time, teaching weekdays, starting date, optional ending date aur total fees set kar sake.
+- Morning aur evening batches alag batches honge; multiple teachers ek batch handle kar sake aur students batch mein enroll honge.
+- Assigned teachers ya admin date range, weekdays aur holiday exclusions ke saath monthly class schedule (`ClassSession`) generate kar saken, non-overlapping extra classes add kar saken, aur individual classes reschedule ya cancel kar saken.
 - One-time payment aur installment plans configure kar sake.
 - Batch-wise enrolled students ki list aur student count dekh sake.
 

@@ -85,6 +85,21 @@ enum Level {
   DROPPER
 }
 
+enum Medium {
+  HINDI
+  ENGLISH
+}
+
+enum Weekday {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
 enum PlanKind {
   ONE_TIME
   INSTALLMENT
@@ -109,6 +124,7 @@ model Account {
   student        Student?
   linkedStudents GuardianLink[]
   teaching       TeachingAssignment[]
+  taughtSessions ClassSession[]       @relation("TeacherSessions")
   uploads        Asset[]
   materials      Material[]
   assignments    Assignment[]
@@ -201,35 +217,41 @@ model GuardianLink {
 
 // Catalogue and access periods
 model Batch {
-  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime             @default(now()) @updatedAt @db.Timestamptz(3)
-  staff         TeachingAssignment[]
-  plans         FeePlan[]
-  enrollments   Enrollment[]
-  sessions      ClassSession[]
-  materials     Material[]
-  assignments   Assignment[]
-  announcements BatchTarget[]
-  id            String               @id @default(uuid()) @db.Uuid
-  name          String
-  level         Level
-  timing        String
-  startsOn      DateTime             @db.Date
-  timeZone      String
-  archivedAt    DateTime?            @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @default(now()) @updatedAt @db.Timestamptz(3)
+  staff            TeachingAssignment[]
+  plans            FeePlan[]
+  enrollments      Enrollment[]
+  sessions         ClassSession[]
+  materials        Material[]
+  assignments      Assignment[]
+  announcements    BatchTarget[]
+  id               String               @id @default(uuid()) @db.Uuid
+  name             String
+  level            Level
+  medium           Medium
+  defaultStartTime DateTime             @db.Time(0)
+  defaultEndTime   DateTime             @db.Time(0)
+  defaultWeekdays  Weekday[]
+  startsOn         DateTime             @db.Date
+  endsOn           DateTime?            @db.Date
+  timeZone         String
+  archivedAt       DateTime?            @db.Timestamptz(3)
 
   @@index([level, archivedAt, startsOn, id])
 }
 
 model TeachingAssignment {
-  id        String    @id @default(uuid()) @db.Uuid
-  teacherId String    @db.Uuid
-  batchId   String    @db.Uuid
-  grantedAt DateTime  @default(now()) @db.Timestamptz(3)
-  revokedAt DateTime? @db.Timestamptz(3)
-  teacher   Account   @relation(fields: [teacherId], references: [id], onDelete: Restrict)
-  batch     Batch     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  id        String         @id @default(uuid()) @db.Uuid
+  teacherId String         @db.Uuid
+  batchId   String         @db.Uuid
+  grantedAt DateTime       @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime?      @db.Timestamptz(3)
+  teacher   Account        @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  batch     Batch          @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  sessions  ClassSession[]
 
+  @@unique([id, teacherId, batchId])
   @@index([teacherId, batchId, grantedAt])
   @@index([batchId, revokedAt])
 }
@@ -307,18 +329,27 @@ model Asset {
 }
 
 model ClassSession {
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
   marks                 Attendance[]
-  id                    String       @id @default(uuid()) @db.Uuid
-  batchId               String       @db.Uuid
-  startsAt              DateTime     @db.Timestamptz(3)
-  closesAt              DateTime     @db.Timestamptz(3)
+  id                    String              @id @default(uuid()) @db.Uuid
+  batchId               String              @db.Uuid
+  teacherId             String?             @db.Uuid
+  teachingAssignmentId  String?             @db.Uuid
+  startsAt              DateTime            @db.Timestamptz(3)
+  endsAt                DateTime            @db.Timestamptz(3)
+  closesAt              DateTime            @db.Timestamptz(3)
   locationPolicyVersion String
-  closedAt              DateTime?    @db.Timestamptz(3)
-  cancelledAt           DateTime?    @db.Timestamptz(3)
-  batch                 Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  rescheduledAt         DateTime?           @db.Timestamptz(3)
+  closedAt              DateTime?           @db.Timestamptz(3)
+  cancelledAt           DateTime?           @db.Timestamptz(3)
+  batch                 Batch               @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  teacher               Account?            @relation("TeacherSessions", fields: [teacherId], references: [id], onDelete: Restrict)
+  teachingAssignment    TeachingAssignment? @relation(fields: [teachingAssignmentId, teacherId, batchId], references: [id, teacherId, batchId], onDelete: Restrict)
 
   @@unique([id, batchId])
   @@index([batchId, startsAt])
+  @@index([teacherId, startsAt])
   @@index([closedAt, closesAt])
 }
 
