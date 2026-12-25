@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -186,8 +186,8 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Batch created",
+          "200": {
+            "description": "Identical idempotent replay",
             "content": {
               "application/json": {
                 "schema": {
@@ -196,8 +196,8 @@
               }
             }
           },
-          "200": {
-            "description": "Identical idempotent replay",
+          "201": {
+            "description": "Batch created",
             "content": {
               "application/json": {
                 "schema": {
@@ -333,6 +333,16 @@
               }
             }
           },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Idempotency conflict or batch date/timezone change conflicts with existing scheduled or historical sessions (BATCH_DATES_CONFLICT)",
             "content": {
@@ -380,8 +390,8 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Sessions generated",
+          "200": {
+            "description": "Identical idempotent replay",
             "content": {
               "application/json": {
                 "schema": {
@@ -390,8 +400,8 @@
               }
             }
           },
-          "200": {
-            "description": "Identical idempotent replay",
+          "201": {
+            "description": "Sessions generated",
             "content": {
               "application/json": {
                 "schema": {
@@ -432,6 +442,16 @@
           },
           "404": {
             "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -551,6 +571,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       },
@@ -587,8 +617,8 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Session created",
+          "200": {
+            "description": "Identical idempotent replay",
             "content": {
               "application/json": {
                 "schema": {
@@ -597,8 +627,8 @@
               }
             }
           },
-          "200": {
-            "description": "Identical idempotent replay",
+          "201": {
+            "description": "Session created",
             "content": {
               "application/json": {
                 "schema": {
@@ -639,6 +669,16 @@
           },
           "404": {
             "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -925,6 +965,456 @@
           },
           "404": {
             "description": "Not enrolled in requested batchId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/students": {
+      "get": {
+        "operationId": "listStaffStudents",
+        "description": "Admin (all registered students) or Teacher (only students with ACTIVE enrollments in actively assigned batches; pending, withdrawn, upcoming and expired students are excluded). Scope is applied before search, filters, counts and pagination. Admin search matches name, email, and exact E.164 mobile via HMAC phoneLookup; Teacher search matches name only and returns email as null. Sorted deterministically by registeredAt DESC, id DESC with keyset cursor pagination. When multiple enrollments exist in scope, each student appears once with primary status precedence: ACTIVE > UPCOMING > PENDING > EXPIRED > WITHDRAWN > REGISTERED. Fee data is omitted.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "classLevel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ClassLevel"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EnrollmentStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated student directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryStudentPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000501",
+                      "name": "Aarav Sharma",
+                      "classLevel": "11th",
+                      "email": "aarav@example.test",
+                      "registeredAt": "2027-01-02T10:00:00.000Z",
+                      "enrollmentStatus": "ACTIVE",
+                      "batch": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Chemistry Morning A",
+                        "classLevel": "11th",
+                        "medium": "ENGLISH"
+                      }
+                    }
+                  ],
+                  "nextCursor": null,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Student/Guardian denied, or Teacher filtering an unassigned batchId)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/students/{id}": {
+      "get": {
+        "operationId": "getStaffStudentProfile",
+        "description": "Admin (any registered student) or Teacher (only students with an ACTIVE enrollment in an actively assigned batch; returns 404 for pending, withdrawn, upcoming, expired, or unrelated students). Returns student details, active verified guardian links only (revoked links excluded), and scoped enrollment history (ACTIVE assigned-batch enrollments only for Teachers). Omits credentials, internal verification fields, raw phone hashes/ciphertexts, protected addresses, proposed guardian contacts, and financial/exam history. Teachers do not receive email, dateOfBirth, schoolName, proposedGuardianName, or guardian email.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized student profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfile"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000501",
+                  "name": "Aarav Sharma",
+                  "classLevel": "11th",
+                  "fatherName": "Rajesh Sharma",
+                  "email": "aarav@example.test",
+                  "dateOfBirth": "2010-05-12",
+                  "schoolName": "Sample Public School",
+                  "proposedGuardianName": "Rajesh Sharma",
+                  "registeredAt": "2027-01-02T10:00:00.000Z",
+                  "enrollmentStatus": "ACTIVE",
+                  "currentBatch": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Chemistry Morning A",
+                    "classLevel": "11th",
+                    "medium": "ENGLISH"
+                  },
+                  "guardians": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000601",
+                      "guardianAccountId": "00000000-0000-4000-8000-000000000602",
+                      "name": "Rajesh Sharma",
+                      "relation": "FATHER",
+                      "email": "parent@example.test"
+                    }
+                  ],
+                  "enrollments": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000701",
+                      "status": "ACTIVE",
+                      "batch": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Chemistry Morning A",
+                        "classLevel": "11th",
+                        "medium": "ENGLISH",
+                        "defaultStartTime": "07:00",
+                        "defaultEndTime": "08:00",
+                        "defaultWeekdays": [
+                          "MON",
+                          "WED",
+                          "FRI"
+                        ],
+                        "startsOn": "2027-01-04",
+                        "endsOn": null,
+                        "timeZone": "Asia/Kolkata"
+                      },
+                      "selectedAt": "2027-01-02T10:05:00.000Z",
+                      "closedAt": "2027-01-02T10:10:00.000Z",
+                      "startsAt": "2027-01-04T00:00:00.000Z",
+                      "endsAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid student ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Student/Guardian denied)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Student not found or outside teacher scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}/roster": {
+      "get": {
+        "operationId": "getStaffBatchRoster",
+        "description": "Admin (any batch) or actively assigned Teacher (403 otherwise). Returns batch summary and a paginated list of strictly ACTIVE enrollments only (startsAt <= now and endsAt is null or endsAt > now; closedAt does not exclude activated memberships). Pending, withdrawn, expired and upcoming enrollments are excluded from both items and total. Sorted deterministically by startsAt DESC, enrollmentId DESC.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active enrolled batch roster",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchRosterPage"
+                },
+                "example": {
+                  "batch": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Chemistry Morning A",
+                    "classLevel": "11th",
+                    "medium": "ENGLISH",
+                    "defaultStartTime": "07:00",
+                    "defaultEndTime": "08:00",
+                    "defaultWeekdays": [
+                      "MON",
+                      "WED",
+                      "FRI"
+                    ],
+                    "startsOn": "2027-01-04",
+                    "endsOn": null,
+                    "timeZone": "Asia/Kolkata"
+                  },
+                  "items": [
+                    {
+                      "enrollmentId": "00000000-0000-4000-8000-000000000701",
+                      "studentId": "00000000-0000-4000-8000-000000000501",
+                      "name": "Aarav Sharma",
+                      "classLevel": "11th",
+                      "email": "aarav@example.test",
+                      "enrolledAt": "2027-01-04T00:00:00.000Z",
+                      "endsAt": null
+                    }
+                  ],
+                  "nextCursor": null,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch ID, query parameter or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -1928,6 +2418,351 @@
             "items": {
               "$ref": "#/components/schemas/StudentSession"
             }
+          }
+        }
+      },
+      "EnrollmentStatus": {
+        "type": "string",
+        "enum": [
+          "REGISTERED",
+          "PENDING",
+          "WITHDRAWN",
+          "UPCOMING",
+          "ACTIVE",
+          "EXPIRED"
+        ]
+      },
+      "GuardianRelation": {
+        "type": "string",
+        "enum": [
+          "FATHER",
+          "MOTHER",
+          "OTHER",
+          "UNSPECIFIED"
+        ]
+      },
+      "EnrollmentBriefBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "medium"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          }
+        }
+      },
+      "DirectoryStudentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "email",
+          "registeredAt",
+          "enrollmentStatus",
+          "batch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enrollmentStatus": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "batch": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentBriefBatch"
+              }
+            ]
+          }
+        }
+      },
+      "DirectoryStudentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryStudentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "GuardianSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "guardianAccountId",
+          "name",
+          "relation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardianAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StudentEnrollmentRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "batch",
+          "selectedAt",
+          "closedAt",
+          "startsAt",
+          "endsAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "WITHDRAWN",
+              "UPCOMING",
+              "ACTIVE",
+              "EXPIRED"
+            ]
+          },
+          "batch": {
+            "$ref": "#/components/schemas/BatchSummary"
+          },
+          "selectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "StudentProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "fatherName",
+          "email",
+          "registeredAt",
+          "enrollmentStatus",
+          "currentBatch",
+          "guardians",
+          "enrollments"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "fatherName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "schoolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposedGuardianName": {
+            "type": "string",
+            "nullable": true
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enrollmentStatus": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "currentBatch": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentBriefBatch"
+              }
+            ]
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianSummary"
+            }
+          },
+          "enrollments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentEnrollmentRecord"
+            }
+          }
+        }
+      },
+      "RosterStudentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enrollmentId",
+          "studentId",
+          "name",
+          "classLevel",
+          "email",
+          "enrolledAt",
+          "endsAt"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "BatchRosterPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch",
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchSummary"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterStudentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
