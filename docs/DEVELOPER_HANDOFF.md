@@ -88,11 +88,11 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 
 **Owner** Ayush Maurya / **Review with** Yash Gupta (@yash9359)
 
-§2, §6 · Use #3, #4 and #5. Consume selection from #7 and verified membership from #9.
+§2, §6 · Uses #4, #5, and the v3 schema (`Enrollment` with nullable `startsAt`). Uses an isolated `DirectoryAccess` DB check until #9 lands; uses synthetic fixtures until #3/#7 merge.
 
-- [ ] Add scoped search, pagination and student details with permitted guardian and enrollment fields.
-- [ ] List enrolled students separately from pending selections. Calculate full authorized totals on the server.
-- [ ] Check denied cross-batch reads, empty batches and counts across multiple pages. Defer financial and test history.
+- [ ] Add scoped search, cursor pagination (`limit` 1–100, default 25) and student details with active verified guardian links and scoped enrollment history. Teachers see only `ACTIVE` enrollments in their actively assigned batches (pending, withdrawn, upcoming, expired excluded). Exclude secrets, internal verification fields, raw phone hashes/ciphertexts, and financial/test history.
+- [ ] Apply status precedence (`ACTIVE > UPCOMING > PENDING > EXPIRED > WITHDRAWN > REGISTERED`) so multi-enrollment students appear once; return strictly `ACTIVE` enrollments on `/staff/batches/:id/roster` (`closedAt` does not revoke activated membership).
+- [ ] Check denied cross-batch reads, empty batches, revoked teacher assignments, and counts across multiple pages. Defer financial and test history.
 
 ### Day 2 · [#9](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/9) Enforce guardian links and verified batch membership
 
