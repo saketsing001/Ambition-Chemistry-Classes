@@ -78,3 +78,12 @@ Run `pnpm --filter api test:identity` from the workspace root after local Postgr
 | #9 guardian access | Open. Use separate linked and unrelated guardian sessions, revoke the link and repeat the read with the same session. |
 
 The file test runs automatically when the files module source is present. It uses temporary private storage, a verified teacher upload and a database fixture for publication. Rerun after integration before closing #11.
+
+### Profile verification (#15)
+
+Run `pnpm --filter api test:identity`. The OTP stress cases and student journey start separate API instances against the same disposable database. Both use normal rate limits.
+
+- A pending student receives 404. Temporarily removing a synthetic registered account's name produces the documented 503 with no caching. Restoring the name and retrying in the same session returns the original profile.
+- Two guardians authenticate independently by local OTP. A database fixture creates and revokes a link. The linked, unrelated and revoked sessions all receive 403 on student-only profile, registration and selection routes. No guardian registration or retry record is written.
+- The branch passed 25 tests with one file check skipped. The isolated PR #24 build passed all 26.
+- Guardian-specific reads and revocation enforcement on those reads remain open for #9. Attendance, progress, inbox comparisons and guardian academic write checks require the corresponding APIs and agreed examples. Shared backend verification for #15–#18 remains open.
