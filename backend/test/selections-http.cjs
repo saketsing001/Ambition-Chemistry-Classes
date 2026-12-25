@@ -1,0 +1,133 @@
+const assert = require('node:assert/strict')
+const { randomUUID } = require('node:crypto')
+const { setTimeout: delay } = require('node:timers/promises')
+const registration = require('../contracts/openapi.json').paths['/students'].post.requestBody.content['application/json'].example
+
+module.exports = async function selections(t, { base, db, login, post }) {
+  const path = '/me/selections'
+  let auth = await login(60)
+  const list = (headers = auth, suffix = '') => fetch(base + path + suffix, { headers })
+  const save = (body, key = 'first', headers = auth) => post(path, body, { ...headers, 'Idempotency-Key': key })
+  const register = async headers => {
+    const r = await post('/students', registration, { ...headers, 'Idempotency-Key': 'first' })
+    assert.equal(r.status, 201)
+    return (await r.json()).id
+  }
+  const batch = (level = 'CLASS_11') => db.batch.create({
+    data: { name: 'Synthetic', level, timing: 'Morning', startsOn: new Date(), timeZone: 'Asia/Kolkata' },
+  })
+  const plan = (batchId, version = 1) => db.feePlan.create({
+    data: { batchId, kind: 'ONE_TIME', version, totalPaise: 100n },
+  })
+  const { id: batchId } = await batch()
+  const second = await batch()
+  const wrongClass = await batch('CLASS_12')
+  const offer = await plan(batchId)
+  const otherOffer = await plan(second.id)
+  const choice = { batchId, planId: offer.id }
+  const roster = () => db.enrollment.count({ where: {
+    batchId, startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+  } })
+
+  await t.test('requires a verified, registered student', async () => {
+    assert.equal((await list({})).status, 401)
+    assert.equal((await save(choice, 'first', {})).status, 401)
+    assert.equal((await list()).status, 409)
+    assert.equal((await save(choice)).status, 409)
+  })
+  const studentId = await register(auth)
+  const other = await login(61)
+  const otherId = await register(other)
+  await db.enrollment.create({ data: { studentId: otherId, batchId, startsAt: new Date() } })
+  assert.equal(await roster(), 1)
+
+  await t.test('rejects spoofing, unavailable batches, cross-batch plans and existing membership', async () => {
+    assert.deepEqual(await (await list()).json(), [])
+    assert.equal((await list(auth, '?studentId=' + otherId)).status, 400)
+    assert.equal((await post(path, choice, auth)).status, 400)
+    for (const extra of [{ studentId: otherId }, { startsAt: new Date() }, { planId: 'bad' },
+      { planId: otherOffer.id }, { batchId: 'bad' }, { planId: randomUUID() }]) {
+      assert.equal((await save({ ...choice, ...extra })).status, 400)
+    }
+    for (const id of [wrongClass.id, randomUUID()]) assert.equal((await save({ batchId: id })).status, 404)
+    assert.equal((await save(choice, 'first', other)).status, 409)
+    assert.equal(await db.enrollment.count({ where: { studentId } }), 0)
+  })
+
+  await t.test('rolls back a failed retry record and serializes concurrent saves', async () => {
+    await db.$executeRawUnsafe('ALTER TABLE "RequestKey" ADD CONSTRAINT fail_choice CHECK (false) NOT VALID')
+    try {
+      assert.equal((await save(choice)).status, 503)
+      assert.equal(await db.enrollment.count({ where: { studentId } }), 0)
+    } finally {
+      await db.$executeRawUnsafe('ALTER TABLE "RequestKey" DROP CONSTRAINT fail_choice')
+    }
+    const results = await Promise.all([save(choice), save(choice), save(choice, 'second')])
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 200, 201])
+    const rows = await db.enrollment.findMany({ where: { studentId } })
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].startsAt, null)
+    for (const response of results) {
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await response.json(), { ...choice, id: rows[0].id, state: 'pending' })
+    }
+    assert.equal((await save({ batchId: second.id })).status, 409)
+    assert.equal((await save(choice, 'second')).status, 200)
+    await db.requestKey.updateMany({
+      where: { key: 'second', resourceRef: rows[0].id }, data: { expiresAt: new Date(0) },
+    })
+    assert.equal((await save(choice, 'second')).status, 409)
+    assert.equal(await roster(), 1)
+    assert.deepEqual(await (await list(other)).json(), [])
+    const lesson = await db.classSession.create({ data: {
+      batchId, startsAt: new Date(), closesAt: new Date(Date.now() + 60000), locationPolicyVersion: 'fixture',
+    } })
+    await assert.rejects(db.attendance.create({ data: {
+      sessionId: lesson.id, enrollmentId: rows[0].id, batchId, result: 'ABSENT',
+    } }), /selection cannot own attendance/i)
+  })
+
+  await t.test('resumes through a new OTP session and filters withdrawn or activated choices', async () => {
+    const previous = await (await list()).json()
+    assert.equal(previous.length, 1)
+    assert.equal((await post('/auth/logout', {}, auth)).status, 204)
+    assert.equal((await list()).status, 401)
+    await delay(2050) // Wait for the test provider's two-second resend cooldown.
+    auth = await login(60)
+    const resumed = await list()
+    assert.equal(resumed.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await resumed.json(), previous)
+    assert.equal((await save(choice)).status, 200)
+    const scheduled = await db.enrollment.create({
+      data: { studentId, batchId, startsAt: new Date(Date.now() + 60000) },
+    })
+    assert.deepEqual(await (await list()).json(), [])
+    assert.equal((await save(choice)).status, 409)
+    await db.enrollment.update({ where: { id: scheduled.id }, data: {
+      startsAt: new Date(Date.now() - 120000), endsAt: new Date(Date.now() - 60000),
+    } })
+    assert.deepEqual(await (await list()).json(), previous)
+    const bare = await save({ batchId: second.id }, 'without-plan')
+    assert.equal(bare.status, 201)
+    assert.equal((await bare.json()).planId, null)
+    assert.equal((await (await list()).json()).length, 2)
+    const priced = await save({ batchId: second.id, planId: otherOffer.id }, 'with-plan')
+    assert.equal(priced.status, 201)
+    assert.equal((await save({ batchId: second.id }, 'without-plan')).status, 409)
+    await db.enrollment.update({ where: { id: (await priced.json()).id }, data: { startsAt: new Date() } })
+    assert.deepEqual(await (await list()).json(), previous)
+  })
+
+  await t.test('rechecks retirement and archiving on resume and replay', async () => {
+    await db.feePlan.update({ where: { id: offer.id }, data: { retiredAt: new Date() } })
+    assert.equal((await save(choice)).status, 400)
+    assert.deepEqual(await (await list()).json(), [])
+    const replacement = { batchId, planId: (await plan(batchId, 2)).id }
+    assert.equal((await save(replacement, 'new-offer')).status, 201)
+    assert.equal(await roster(), 1)
+    await db.batch.update({ where: { id: batchId }, data: { archivedAt: new Date() } })
+    assert.deepEqual(await (await list()).json(), [])
+    assert.equal((await save(replacement, 'new-offer')).status, 404)
+    assert.equal((await save({ batchId }, 'archived')).status, 404)
+  })
+}

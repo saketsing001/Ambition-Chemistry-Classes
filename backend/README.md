@@ -41,6 +41,21 @@ Send `GET /v1/me/student` with the student's bearer token and no query parameter
 
 The server returns 400 for query parameters, 401 for missing or revoked sessions, 403 for other roles and 404 with `PROFILE_NOT_FOUND` when the verified student has not registered. Run `pnpm --filter api test:identity` to verify profile access and isolation between students.
 
+## Pending batch selections
+
+After registration, send `POST /v1/me/selections` with the student bearer token, JSON and a fresh `Idempotency-Key`. Use real UUIDs from the local Priority 1 catalogue. The example below is illustrative. DemoBatch IDs cannot be used for enrollment records.
+
+```json
+{"batchId":"22222222-2222-4222-8222-222222222222","planId":null}
+```
+
+- A new choice returns 201. Identical pending choices return 200. Retries with the same key require equivalent input, the same active grant and an unchanged current choice within 24 hours. Changed input or an invalidated key returns 409.
+- The batch must be unarchived and match the student's level. A supplied plan must be current and belong to the batch. Omit the plan or send null to choose it later. Use a new key to add the first plan or replace a retired one. A conflicting current plan returns 409.
+- Use `GET /v1/me/selections` without parameters after signing in again. It returns the student's eligible pending choices newest first, or an empty array. Both routes require completed registration. Current and scheduled memberships supersede a pending choice.
+- Pending rows have no start time and do not change roster counts. Neither route grants access, activates membership or processes payment.
+
+Run `pnpm --filter api test:identity` against local PostgreSQL. The test creates synthetic catalogue records in disposable storage and checks session recovery, duplicate requests, rollback, roster counts and denied attendance. Recheck catalogue availability and membership rules with #4 and #9 when those services land.
+
 ## SMS integration
 
 Sign-in is disabled without an explicit provider. For a compatible gateway configure `OTP_PROVIDER=sms`, `SMS_GATEWAY_URL`, `SMS_API_KEY` and a private 32-byte hex `AUTH_SECRET`. The HTTPS adapter sends bearer-authenticated JSON with `phone`, `code`, `id` and `expiresAt`. It expects a successful HTTP status on acceptance. Confirm the chosen gateway contract and test real delivery before rollout. Local and SMS identities have separate lookup namespaces.

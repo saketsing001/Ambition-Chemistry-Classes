@@ -1,6 +1,6 @@
 # Proposed API contracts
 
-Health, the four #5 identity operations, `POST /v1/students` and `GET /v1/me/student` are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [student registration](../backend/README.md#student-registration). The catalogue remains an example. Other operations below are proposals.
+Health, the four #5 identity operations, student registration, profile reads and both [selection operations](../backend/README.md#pending-batch-selections) are implemented. See [OpenAPI](../backend/contracts/openapi.json). The catalogue remains an example. Other operations below are proposals.
 
 ## Common conventions
 
@@ -24,7 +24,7 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 | #3 Alok | POST /students and GET /me/student (implemented) | Register once, then read the signed-in student's profile without parameters | Verified student only. Pending registration returns 404. Guardian contact creates no link. |
 | #4 Ayush | GET /batches and /batches/{id} | Class filter → public summaries or detail with schedule and plan versions | Return only available offers. No student or staff data. |
 | #4 Ayush | POST /staff/batches and PATCH /staff/batches/{id} | Name, classLevel, timing, startsOn, timeZone and plan terms → saved batch | Admin only. Validate positive amounts and schedule sum. Retire old plans without rewriting prior terms. |
-| #7 Alok | POST /me/selections and GET /me/selections | Batch ID and optional offered plan ID → pending selection or current list | Student only. Reject mismatched or retired plans. A selection never grants access. |
+| #7 Alok | POST /me/selections and GET /me/selections (implemented) | Batch UUID and optional plan UUID → pending selection or newest-first array | Registered student only. Reject mismatched or retired plans. A selection never grants access. |
 | #9 Yash | GET /me/linked-students | Current verified guardian → limited linked summaries or empty list | No arbitrary link creation. Recheck access on every child read. |
 | #8 Ayush | GET /staff/students and /staff/students/{id} | Search, status and batch filters → scoped directory or profile | Admin or permitted assigned staff. Restrict sensitive fields and reject unrelated batch reads. |
 | #8 Ayush | GET /staff/batches/{id}/roster | Batch, cursor → active members and total | Enrolled only. Do not count pending selections. |
@@ -45,7 +45,7 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 For a verified student who selects a batch, return only pending state. The directory finds the profile immediately. The enrolled roster total stays unchanged.
 
 ```json
-{"id":"selection-a","batchId":"batch-a","state":"pending","planId":null}
+{"id":"11111111-1111-4111-8111-111111111111","batchId":"22222222-2222-4222-8222-222222222222","state":"pending","planId":null}
 ```
 
 For a separate fictional enrolled student, use a two-session, two-assignment period. This is a dedicated integration fixture, independent of the fourteen-day demo seed.
