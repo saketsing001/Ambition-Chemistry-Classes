@@ -1,6 +1,6 @@
 # Local PostgreSQL and shared demo data
 
-This guide covers the active demo database. See the separate [application schema proposal and ER diagrams](DATABASE_SCHEMA.md) for team review. The commands here do not install the proposed tables.
+Setup installs six demo tables and 25 Priority 1 tables. Only the demo tables receive seed data. See the [active schema](../backend/prisma/schema.prisma) and [design notes](DATABASE_SCHEMA.md). The migration enables PostgreSQL `btree_gist` to prevent overlapping enrollments. Existing installations should run `pnpm db:migrate` followed by `pnpm check`.
 
 Each developer runs an independent PostgreSQL 17 container. Use the same Git revision for the same starting IDs, relationships and dates. Local changes stay on your machine.
 

@@ -229,7 +229,7 @@ The two clients share a single API. See [architecture](docs/ARCHITECTURE.md) for
 
 ## 🗺️ Development Roadmap
 
-**Phase 0 · Proposed for team review.** Start with the [database diagrams and decisions](docs/DATABASE_SCHEMA.md). Review the [API contracts](docs/API_CONTRACTS.md), [module ownership](docs/MODULE_OWNERSHIP.md), [Git workflow](docs/GIT_WORKFLOW.md) and [development standards](docs/DEVELOPMENT_STANDARDS.md). The proposal stays separate from the running demo database.
+**Phase 0 · Proposed for team review.** Start with the [database diagrams and decisions](docs/DATABASE_SCHEMA.md). Review the [API contracts](docs/API_CONTRACTS.md), [module ownership](docs/MODULE_OWNERSHIP.md), [Git workflow](docs/GIT_WORKFLOW.md) and [development standards](docs/DEVELOPMENT_STANDARDS.md). The [active schema](backend/prisma/schema.prisma) includes Priority 1 tables alongside isolated demo records. Feature APIs and policy decisions remain pending.
 
 Start with the [Priority 1 build order](docs/PRIORITY_1_ROADMAP.md) and [four-developer handoff](docs/DEVELOPER_HANDOFF.md). Days 1–3 focus on the backend. Finish verification on Day 4 before starting the approved frontend screens. Continue integration and visual checks on Day 5. Implement registration and batch APIs together, then student and guardian access. Connect attendance and assignments to notifications and progress. Payment and exam integrations follow separately. See the [full ordered feature list](docs/FEATURES.md) for all thirteen areas.
 
