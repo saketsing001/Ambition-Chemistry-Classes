@@ -17,6 +17,7 @@ import {
   parseTrimmedString,
   parseUuid,
   parseWeekdays,
+  utcDateToLocalDateStr,
   type ClassLevel,
 } from './schedule.utils'
 
@@ -565,6 +566,36 @@ export class BatchesService {
             : null
       if (effectiveEndsOn !== null && effectiveEndsOn < effectiveStartsOn) {
         fail(400, 'INVALID_INPUT', 'endsOn must be on or after startsOn.')
+      }
+
+      // Prevent batch date/timezone edits from stranding active, closed, or attendance-bearing sessions.
+      const effectiveTimeZone = input.timeZone ?? current.timeZone
+      if (
+        input.startsOnStr !== undefined ||
+        input.endsOnStr !== undefined ||
+        input.timeZone !== undefined
+      ) {
+        const guardedSessions = await tx.classSession.findMany({
+          where: {
+            batchId: id,
+            OR: [
+              { cancelledAt: null },
+              { closedAt: { not: null } },
+              { marks: { some: {} } },
+            ],
+          },
+          select: { id: true, startsAt: true },
+        })
+        for (const session of guardedSessions) {
+          const localDate = utcDateToLocalDateStr(session.startsAt, effectiveTimeZone)
+          if (localDate < effectiveStartsOn || (effectiveEndsOn !== null && localDate > effectiveEndsOn)) {
+            fail(
+              409,
+              'BATCH_DATES_CONFLICT',
+              'Cannot change batch dates because existing scheduled or historical sessions fall outside the new range.',
+            )
+          }
+        }
       }
 
       const data: Prisma.BatchUpdateInput = {}

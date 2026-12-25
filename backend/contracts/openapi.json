@@ -334,7 +334,7 @@
             }
           },
           "409": {
-            "description": "Idempotency conflict",
+            "description": "Idempotency conflict or batch date/timezone change conflicts with existing scheduled or historical sessions (BATCH_DATES_CONFLICT)",
             "content": {
               "application/json": {
                 "schema": {
@@ -837,7 +837,7 @@
     "/me/sessions": {
       "get": {
         "operationId": "listMySessions",
-        "description": "Student only. Returns upcoming class sessions covered by the student's active enrollment periods. Pending selections grant no access. Date-only query params are interpreted in UTC. Guardians, teachers and admins receive 403.",
+        "description": "Student only. Returns sessions covered by activated enrollment periods (startsAt <= session.startsAt and endsAt is null or session.startsAt < endsAt). Pending and withdrawn selections (startsAt is null) grant no access ([] on list, 404 when filtering by batchId). Future enrollments see sessions starting on/after their startsAt. Expired enrollments return [] on default upcoming reads (from = now) and 404 with batchId, while explicit historical from/until queries return only sessions within the expired enrollment period. Date-only query params are interpreted in UTC. Guardians, teachers and admins receive 403.",
         "security": [
           {
             "mobileSession": []

@@ -6,7 +6,7 @@ export type ClassLevel = '11th' | '12th' | 'Dropper'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const TIME_PATTERN = /^([01][0-9]|2[0-3]):([0-5][0-9])$/
-const ISO_INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/
+const ISO_INSTANT_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|([+-])(\d{2}):(\d{2}))$/
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/
 
 export const CLASS_TO_LEVEL: Record<ClassLevel, Level> = {
@@ -143,10 +143,48 @@ export function parseWeekdays(value: unknown, label = 'defaultWeekdays'): Weekda
 }
 
 export function parseIsoInstant(value: unknown, label: string): Date {
-  if (typeof value !== 'string' || !ISO_INSTANT_PATTERN.test(value)) {
+  if (typeof value !== 'string') {
     fail(400, 'INVALID_INPUT', `Invalid ${label}. Use ISO 8601 UTC timestamp with timezone offset.`)
   }
-  const parsed = new Date(value)
+  const match = ISO_INSTANT_PATTERN.exec(value)
+  if (!match) {
+    fail(400, 'INVALID_INPUT', `Invalid ${label}. Use ISO 8601 UTC timestamp with timezone offset.`)
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = match[6] === undefined ? 0 : Number(match[6])
+  const millisecond = match[7] === undefined ? 0 : Number(match[7].padEnd(3, '0'))
+
+  const dateCheck = new Date(Date.UTC(year, month - 1, day))
+  if (
+    dateCheck.getUTCFullYear() !== year ||
+    dateCheck.getUTCMonth() !== month - 1 ||
+    dateCheck.getUTCDate() !== day
+  ) {
+    fail(400, 'INVALID_INPUT', `Invalid ${label}. Calendar date does not exist.`)
+  }
+
+  if (hour > 23 || minute > 59 || second > 59) {
+    fail(400, 'INVALID_INPUT', `Invalid ${label}. Time component is out of range.`)
+  }
+
+  let offsetMs = 0
+  if (match[8] !== 'Z') {
+    const sign = match[9] === '+' ? 1 : -1
+    const tzHour = Number(match[10])
+    const tzMinute = Number(match[11])
+    if (tzHour > 14 || tzMinute > 59 || (tzHour === 14 && tzMinute > 0)) {
+      fail(400, 'INVALID_INPUT', `Invalid ${label}. Timezone offset is out of range.`)
+    }
+    offsetMs = sign * (tzHour * 60 + tzMinute) * 60_000
+  }
+
+  const utcMs = Date.UTC(year, month - 1, day, hour, minute, second, millisecond) - offsetMs
+  const parsed = new Date(utcMs)
   if (Number.isNaN(parsed.getTime())) {
     fail(400, 'INVALID_INPUT', `Invalid ${label}.`)
   }

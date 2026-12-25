@@ -639,6 +639,136 @@ test('batches and scheduling HTTP integration on disposable local PostgreSQL', a
     404,
   )
 
+  // Invalid ISO timestamps must be rejected instead of silently normalized by JS Date.
+  const invalidInstants = [
+    ['2027-02-30T10:00:00Z', '2027-02-30T11:00:00Z'],
+    ['2027-04-31T10:00:00Z', '2027-04-31T11:00:00Z'],
+    ['2026-02-29T10:00:00Z', '2026-02-29T11:00:00Z'], // non-leap year
+    ['2027-13-01T10:00:00Z', '2027-13-01T11:00:00Z'],
+    ['2027-01-11T25:00:00Z', '2027-01-11T26:00:00Z'],
+    ['2027-01-11T10:60:00Z', '2027-01-11T11:00:00Z'],
+    ['2027-01-11T10:00:60Z', '2027-01-11T11:00:00Z'],
+    ['2027-01-11T10:00:00+25:00', '2027-01-11T11:00:00+25:00'],
+    ['2027-01-11T10:00:00+05:99', '2027-01-11T11:00:00+05:99'],
+  ]
+  for (const [startsAt, endsAt] of invalidInstants) {
+    const res = await request(base, `/staff/batches/${eveningId}/sessions`, {
+      method: 'POST',
+      body: { startsAt, endsAt },
+      headers: admin.authHeader,
+    })
+    assert.equal(res.status, 400, `Expected 400 for invalid timestamp ${startsAt}`)
+  }
+
+  // Valid leap-day timestamp with offset parses cleanly.
+  const leapSession = await request(base, `/staff/batches/${eveningId}/sessions`, {
+    method: 'POST',
+    body: {
+      startsAt: '2028-02-29T17:00:00+05:30',
+      endsAt: '2028-02-29T18:00:00+05:30',
+    },
+    headers: admin.authHeader,
+  })
+  assert.equal(leapSession.status, 201)
+  assert.equal(leapSession.json.startsAt, '2028-02-29T11:30:00.000Z')
+
+  // Batch startsOn/endsOn changes must not strand existing scheduled, closed, or attendance-bearing sessions.
+  const shrinkStart = await request(base, `/staff/batches/${morningId}`, {
+    method: 'PATCH',
+    body: { startsOn: '2027-01-10' },
+    headers: admin.authHeader,
+  })
+  assert.equal(shrinkStart.status, 409)
+  assert.equal(shrinkStart.json.error.code, 'BATCH_DATES_CONFLICT')
+
+  const shrinkEnd = await request(base, `/staff/batches/${morningId}`, {
+    method: 'PATCH',
+    body: { endsOn: '2027-01-15' },
+    headers: admin.authHeader,
+  })
+  assert.equal(shrinkEnd.status, 409)
+  assert.equal(shrinkEnd.json.error.code, 'BATCH_DATES_CONFLICT')
+
+  // Expanding endsOn and restoring it while still covering all sessions succeeds.
+  assert.equal(
+    (await request(base, `/staff/batches/${morningId}`, { method: 'PATCH', body: { endsOn: '2027-02-28' }, headers: admin.authHeader })).status,
+    200,
+  )
+  assert.equal(
+    (await request(base, `/staff/batches/${morningId}`, { method: 'PATCH', body: { endsOn: '2027-01-29' }, headers: admin.authHeader })).status,
+    200,
+  )
+
+  // Additional enrollment-state authorization tests for GET /v1/me/sessions:
+  // 1) Withdrawn selection (startsAt null, closedAt set) -> denied ([] / 404).
+  const studentWithdrawn = await createAccountAndSession(db, Role.STUDENT)
+  await db.account.update({ where: { id: studentWithdrawn.accountId }, data: { name: 'Withdrawn Student' } })
+  const withdrawnProfile = await db.student.create({
+    data: { accountId: studentWithdrawn.accountId, fatherName: 'Parent W', level: Level.CLASS_11 },
+  })
+  await db.enrollment.create({
+    data: { studentId: withdrawnProfile.id, batchId: morningId, startsAt: null, closedAt: new Date('2027-01-02T00:00:00Z') },
+  })
+  const withdrawnList = await request(base, '/me/sessions?from=2027-01-04&until=2027-01-31', { headers: studentWithdrawn.authHeader })
+  assert.equal(withdrawnList.status, 200)
+  assert.deepEqual(withdrawnList.json.items, [])
+  assert.equal((await request(base, `/me/sessions?batchId=${morningId}`, { headers: studentWithdrawn.authHeader })).status, 404)
+
+  // 2) Future enrollment (starts 2027-01-15) -> hides earlier sessions, shows sessions on/after 2027-01-15.
+  const studentFuture = await createAccountAndSession(db, Role.STUDENT)
+  await db.account.update({ where: { id: studentFuture.accountId }, data: { name: 'Future Student' } })
+  const futureProfile = await db.student.create({
+    data: { accountId: studentFuture.accountId, fatherName: 'Parent F', level: Level.CLASS_11 },
+  })
+  await db.enrollment.create({
+    data: { studentId: futureProfile.id, batchId: morningId, startsAt: new Date('2027-01-15T00:00:00Z') },
+  })
+  const futureList = await request(base, '/me/sessions?from=2027-01-04&until=2027-01-20', { headers: studentFuture.authHeader })
+  assert.equal(futureList.status, 200)
+  assert.ok(futureList.json.items.length > 0)
+  assert.ok(futureList.json.items.every(s => new Date(s.startsAt) >= new Date('2027-01-15T00:00:00Z')))
+
+  // 3) Expired enrollment (2027-01-04 .. 2027-01-10) -> empty/404 after expiry, historical range shows only in-period sessions.
+  const studentExpired = await createAccountAndSession(db, Role.STUDENT)
+  await db.account.update({ where: { id: studentExpired.accountId }, data: { name: 'Expired Student' } })
+  const expiredProfile = await db.student.create({
+    data: { accountId: studentExpired.accountId, fatherName: 'Parent X', level: Level.CLASS_11 },
+  })
+  await db.enrollment.create({
+    data: {
+      studentId: expiredProfile.id,
+      batchId: morningId,
+      startsAt: new Date('2027-01-04T00:00:00Z'),
+      endsAt: new Date('2027-01-10T00:00:00Z'),
+    },
+  })
+  const afterExpiry = await request(base, '/me/sessions?from=2027-01-15T00:00:00Z', { headers: studentExpired.authHeader })
+  assert.equal(afterExpiry.status, 200)
+  assert.deepEqual(afterExpiry.json.items, [])
+  assert.equal((await request(base, `/me/sessions?batchId=${morningId}&from=2027-01-15T00:00:00Z`, { headers: studentExpired.authHeader })).status, 404)
+  const historicalExpired = await request(base, '/me/sessions?from=2027-01-04&until=2027-01-31', { headers: studentExpired.authHeader })
+  assert.equal(historicalExpired.status, 200)
+  assert.ok(historicalExpired.json.items.length > 0)
+  assert.ok(historicalExpired.json.items.every(s => new Date(s.startsAt) < new Date('2027-01-10T00:00:00Z')))
+
+  // 4) Activated enrollment with closedAt set (choice closed on activation) still grants access while endsAt is open.
+  const studentActivatedClosed = await createAccountAndSession(db, Role.STUDENT)
+  await db.account.update({ where: { id: studentActivatedClosed.accountId }, data: { name: 'Activated Closed' } })
+  const activatedProfile = await db.student.create({
+    data: { accountId: studentActivatedClosed.accountId, fatherName: 'Parent C', level: Level.CLASS_11 },
+  })
+  await db.enrollment.create({
+    data: {
+      studentId: activatedProfile.id,
+      batchId: morningId,
+      startsAt: new Date('2027-01-04T00:00:00Z'),
+      closedAt: new Date('2027-01-04T00:00:00Z'),
+    },
+  })
+  const activatedList = await request(base, '/me/sessions?from=2027-01-04&until=2027-01-08', { headers: studentActivatedClosed.authHeader })
+  assert.equal(activatedList.status, 200)
+  assert.ok(activatedList.json.items.length >= 3)
+
   // Idempotency replay MUST reject same account/role/key under a NEW grantId after revocation!
   await db.roleGrant.update({ where: { id: admin.grantId }, data: { revokedAt: new Date() } })
   // Revoked grant is immediately rejected with 401.
