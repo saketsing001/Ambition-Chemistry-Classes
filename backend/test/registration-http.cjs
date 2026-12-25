@@ -2,9 +2,10 @@ const assert = require('node:assert/strict')
 const { createDecipheriv } = require('node:crypto')
 const operation = require('../contracts/openapi.json').paths['/students'].post
 const input = operation.requestBody.content['application/json'].example
+const profileResponses = require('../contracts/openapi.json').paths['/me/student'].get.responses
 
 // Run inside the identity suite's disposable database with its real OTP and session guard.
-module.exports = async function registration(t, { base, db, login, post, session }) {
+module.exports = async function registration(t, { base, db, login, loginGuardian, post, session }) {
   const auth = await login(50)
   const headers = { ...auth, 'Idempotency-Key': 'fixture-registration' }
   const { accountId } = await (await session(auth)).json()
@@ -96,6 +97,53 @@ module.exports = async function registration(t, { base, db, login, post, session
       assert.equal((await read(other, '?accountId=' + accountId)).status, 400)
       assert.equal((await read(other, '/' + id)).status, 404)
     }
+  })
+
+  await t.test('profile distinguishes temporarily incomplete data from pending registration and recovers', async () => {
+    const before = await (await read()).json()
+    await db.account.update({ where: { id: accountId }, data: { name: null } })
+    try {
+      const unavailable = await read()
+      assert.equal(unavailable.status, 503)
+      assert.equal(unavailable.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await unavailable.json(), profileResponses[503].content['application/json'].example)
+    } finally {
+      await db.account.update({ where: { id: accountId }, data: { name: input.name } })
+    }
+    const retry = await read()
+    assert.equal(retry.status, 200)
+    assert.deepEqual(await retry.json(), before)
+  })
+
+  await t.test('guardian links never grant student-only profile, registration or selection rights', async () => {
+    const studentId = (await find()).id
+    const guardian = await loginGuardian(53)
+    const unrelated = await loginGuardian(54)
+    const link = await db.guardianLink.create({ data: {
+      guardianId: guardian.id, studentId, relation: 'UNSPECIFIED', verifiedAt: new Date(),
+    } })
+    const checkDenied = async ({ headers }) => {
+      const current = await session(headers)
+      assert.equal(current.status, 200)
+      assert.equal((await current.json()).role, 'GUARDIAN')
+      const denied = await read(headers)
+      assert.equal(denied.status, 403)
+      assert.equal(denied.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await denied.json(), profileResponses[403].content['application/json'].example)
+      const writeHeaders = { ...headers, 'Idempotency-Key': 'guardian-denied' }
+      assert.equal((await register(input, writeHeaders)).status, 403)
+      assert.equal((await fetch(base + '/me/selections', { headers })).status, 403)
+      assert.equal((await post('/me/selections', {}, writeHeaders)).status, 403)
+    }
+    await checkDenied(guardian)
+    await checkDenied(unrelated)
+    await db.guardianLink.update({ where: { id: link.id }, data: { revokedAt: new Date() } })
+    await checkDenied(guardian)
+    assert.equal((await read()).status, 200)
+    const accounts = { accountId: { in: [guardian.id, unrelated.id] } }
+    assert.equal(await db.student.count({ where: accounts }), 0)
+    assert.equal(await db.requestKey.count({ where: accounts }), 0)
+    assert.equal(await db.enrollment.count({ where: { studentId } }), 0)
   })
 
   await t.test('rejects changes and rechecks access on replay and read', async () => {
