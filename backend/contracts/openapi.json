@@ -337,6 +337,276 @@
           }
         }
       }
+    },
+    "/students": {
+      "post": {
+        "x-status": "implemented",
+        "security": [
+          {
+            "mobileSession": []
+          }
+        ],
+        "operationId": "registerStudent",
+        "summary": "Register the signed-in student",
+        "description": "STUDENT only. One profile per verified account. Registration grants no guardian access or enrollment. Retry with the original key and equivalent input under the same grant within 24 hours. A different payload or a second registration returns 409.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentRegistration"
+              },
+              "example": {
+                "name": "Example Student",
+                "fatherName": "Example Parent",
+                "classLevel": "11th",
+                "guardianMobile": "+12025550123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfile"
+                },
+                "example": {
+                  "id": "student-example",
+                  "name": "Example Student",
+                  "fatherName": "Example Parent",
+                  "classLevel": "11th",
+                  "registrationStatus": "REGISTERED"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Profile created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfile"
+                },
+                "example": {
+                  "id": "student-example",
+                  "name": "Example Student",
+                  "fatherName": "Example Parent",
+                  "classLevel": "11th",
+                  "registrationStatus": "REGISTERED"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Check the registration fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_INPUT",
+                    "message": "Check the registration fields."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Please sign in again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_SESSION",
+                    "message": "Please sign in again."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Access denied."
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Registration conflicts with an existing request or profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "REGISTRATION_CONFLICT",
+                    "message": "Registration conflicts with an existing request or profile."
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Service temporarily unavailable."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/student": {
+      "get": {
+        "x-status": "implemented",
+        "security": [
+          {
+            "mobileSession": []
+          }
+        ],
+        "operationId": "getMyStudentProfile",
+        "summary": "Read the signed-in student profile",
+        "description": "Verified STUDENT only. The session determines ownership. Query parameters are rejected. Returns 404 until registration completes. Responses are never cached.",
+        "responses": {
+          "200": {
+            "description": "Own profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfile"
+                },
+                "example": {
+                  "id": "student-example",
+                  "name": "Example Student",
+                  "fatherName": "Example Parent",
+                  "classLevel": "11th",
+                  "registrationStatus": "REGISTERED"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unexpected query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_INPUT",
+                    "message": "This endpoint takes no query parameters."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Please sign in again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_SESSION",
+                    "message": "Please sign in again."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Access denied."
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registration is pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "PROFILE_NOT_FOUND",
+                    "message": "Registration is pending."
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Service temporarily unavailable."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -519,6 +789,87 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "StudentRegistration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "fatherName",
+          "classLevel",
+          "guardianMobile"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^(?=.*\\S)[^\\x00-\\x1f\\x7f-\\x9f]+$",
+            "description": "Leading and trailing whitespace is trimmed. Control characters and malformed Unicode are rejected."
+          },
+          "fatherName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^(?=.*\\S)[^\\x00-\\x1f\\x7f-\\x9f]+$",
+            "description": "Leading and trailing whitespace is trimmed. Control characters and malformed Unicode are rejected."
+          },
+          "classLevel": {
+            "type": "string",
+            "enum": [
+              "11th",
+              "12th",
+              "Dropper"
+            ]
+          },
+          "guardianMobile": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "description": "Proposed contact in international format. Creates no guardian access."
+          }
+        }
+      },
+      "StudentProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "fatherName",
+          "classLevel",
+          "registrationStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "fatherName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "classLevel": {
+            "type": "string",
+            "enum": [
+              "11th",
+              "12th",
+              "Dropper"
+            ]
+          },
+          "registrationStatus": {
+            "type": "string",
+            "enum": [
+              "REGISTERED"
+            ]
           }
         }
       }

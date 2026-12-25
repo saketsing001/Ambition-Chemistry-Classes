@@ -24,6 +24,7 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
   Object.assign(process.env, {
     DATABASE_URL: url.href, NODE_ENV: 'test', OTP_PROVIDER: 'local',
     OTP_INBOX_PORT: '14001', AUTH_SECRET: randomBytes(32).toString('hex'),
+    STUDENT_CONTACT_KEY: randomBytes(32).toString('hex'),
     OTP_RESEND_SECONDS: '2', OTP_MAX_ATTEMPTS: '3', OTP_EXPIRY_SECONDS: '300',
   })
   execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { stdio: 'ignore' })
@@ -110,6 +111,8 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       }
       const headers = token ? bearer(token) : { cookie: cookie.split(';')[0] }
       assert.equal((await (await session(headers)).json()).role, role)
+      assert.equal((await post('/students', {}, headers)).status, 403)
+      assert.equal((await fetch(base + '/me/student', { headers })).status, 403)
       if (i === 0) await db.roleGrant.updateMany({ where: { accountId: user.id }, data: { revokedAt: new Date() } })
       if (i === 1) await db.authSession.updateMany({ where: { accountId: user.id },
         data: { createdAt: new Date(Date.now()-60000), expiresAt: new Date(Date.now()-1000) } })
@@ -135,6 +138,14 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       assert.equal((await response.json()).error.code, 'AUTH_UNAVAILABLE')
       assert.ok((await db.challenge.findUnique({ where: { id } })).invalidatedAt)
     } finally { provider.send = original }
+  })
+  await t.test('student registration with verified sessions', async t => {
+    const login = async n => {
+      const response = await verify(await challenge(n))
+      assert.equal(response.status, 200)
+      return bearer((await response.json()).token)
+    }
+    await require('./registration-http.cjs')(t, { base, db, login, post, session })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'

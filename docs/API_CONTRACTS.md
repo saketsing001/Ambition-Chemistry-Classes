@@ -1,6 +1,6 @@
 # Proposed API contracts
 
-Health and the four #5 identity operations are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). The catalogue remains an example. Other operations below are proposals.
+Health, the four #5 identity operations, `POST /v1/students` and `GET /v1/me/student` are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [student registration](../backend/README.md#student-registration). The catalogue remains an example. Other operations below are proposals.
 
 ## Common conventions
 
@@ -21,7 +21,7 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 | --- | --- | --- | --- |
 | #5 Yash | POST /auth/challenges and /auth/verify | Phone and role → challenge ID and expiry. Challenge ID and code → scoped session. | Public initiation with rate limits. Reject replay and expiry. Never echo codes. |
 | #5 Yash | GET /me/session and POST /auth/logout | Verified context → role and allowed account state. Logout ends session. | Staff require an existing grant and use a secure cookie. Deny revoked grants. |
-| #3 Alok | POST /students and GET /me/student | Name, classLevel, fatherName, proposed guardian mobile → own profile and registration status | Verified identity only. Duplicate profile cannot change ownership. Guardian contact creates no link. |
+| #3 Alok | POST /students and GET /me/student (implemented) | Register once, then read the signed-in student's profile without parameters | Verified student only. Pending registration returns 404. Guardian contact creates no link. |
 | #4 Ayush | GET /batches and /batches/{id} | Class filter → public summaries or detail with schedule and plan versions | Return only available offers. No student or staff data. |
 | #4 Ayush | POST /staff/batches and PATCH /staff/batches/{id} | Name, classLevel, timing, startsOn, timeZone and plan terms → saved batch | Admin only. Validate positive amounts and schedule sum. Retire old plans without rewriting prior terms. |
 | #7 Alok | POST /me/selections and GET /me/selections | Batch ID and optional offered plan ID → pending selection or current list | Student only. Reject mismatched or retired plans. A selection never grants access. |

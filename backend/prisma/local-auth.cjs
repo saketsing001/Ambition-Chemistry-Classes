@@ -13,6 +13,7 @@ const defaults = {
   NODE_ENV: 'development',
   OTP_PROVIDER: 'local',
   AUTH_SECRET: randomBytes(32).toString('hex'),
+  STUDENT_CONTACT_KEY: randomBytes(32).toString('hex'),
 }
 const lines = Object.entries(defaults)
   .filter(([key]) => !new RegExp('^\\s*' + key + '\\s*=', 'm').test(existing))
