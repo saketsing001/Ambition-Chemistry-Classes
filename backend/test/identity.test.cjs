@@ -113,6 +113,8 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       assert.equal((await (await session(headers)).json()).role, role)
       assert.equal((await post('/students', {}, headers)).status, 403)
       assert.equal((await fetch(base + '/me/student', { headers })).status, 403)
+      assert.equal((await post('/me/selections', {}, headers)).status, 403)
+      assert.equal((await fetch(base + '/me/selections', { headers })).status, 403)
       if (i === 0) await db.roleGrant.updateMany({ where: { accountId: user.id }, data: { revokedAt: new Date() } })
       if (i === 1) await db.authSession.updateMany({ where: { accountId: user.id },
         data: { createdAt: new Date(Date.now()-60000), expiresAt: new Date(Date.now()-1000) } })
@@ -139,13 +141,16 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       assert.ok((await db.challenge.findUnique({ where: { id } })).invalidatedAt)
     } finally { provider.send = original }
   })
+  const login = async n => {
+    const response = await verify(await challenge(n))
+    assert.equal(response.status, 200)
+    return bearer((await response.json()).token)
+  }
   await t.test('student registration with verified sessions', async t => {
-    const login = async n => {
-      const response = await verify(await challenge(n))
-      assert.equal(response.status, 200)
-      return bearer((await response.json()).token)
-    }
     await require('./registration-http.cjs')(t, { base, db, login, post, session })
+  })
+  await t.test('pending batch selections', async t => {
+    await require('./selections-http.cjs')(t, { base, db, login, post })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'

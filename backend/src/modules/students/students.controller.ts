@@ -1,27 +1,14 @@
 import {
-  type ArgumentsHost, Body, Catch, Controller, type ExceptionFilter, Get, Header, Headers,
-  HttpException, Post, Query, Res, UseFilters, UseGuards,
+  Body, Controller, Get, Header, Headers,
+  Post, Query, Res, UseFilters, UseGuards,
 } from '@nestjs/common'
 import type { ServerResponse } from 'node:http'
+import { StudentErrors } from '../../common/student-errors'
 import { Role } from '../../generated/prisma/client'
 import { AuthGuard, CurrentUser, Roles } from '../identity/identity.module'
 import { fail, type Principal } from '../identity/identity.service'
 import { parseRegistration, parseRegistrationKey } from './dto/register-student.dto'
 import { StudentsService } from './students.service'
-
-// Never forward database errors or request data to the client or default exception logger.
-@Catch()
-class StudentErrors implements ExceptionFilter {
-  catch(error: unknown, host: ArgumentsHost) {
-    const res = host.switchToHttp().getResponse<ServerResponse>()
-    const known = error instanceof HttpException
-    res.writeHead(known ? error.getStatus() : 503, {
-      'Content-Type': 'application/json', 'Cache-Control': 'no-store',
-    })
-    res.end(JSON.stringify(known ? error.getResponse() :
-      { error: { code: 'SERVICE_UNAVAILABLE', message: 'Service temporarily unavailable.' } }))
-  }
-}
 
 @Controller()
 @UseFilters(StudentErrors)

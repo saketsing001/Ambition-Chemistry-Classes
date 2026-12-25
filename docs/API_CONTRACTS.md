@@ -1,6 +1,6 @@
 # Proposed API contracts
 
-Health, the four #5 identity operations, [student registration and profile reads](../backend/README.md#student-registration), and #4 batch management & scheduling operations (OpenAPI `0.4.0`) are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). **Breaking change from earlier catalogue drafts:** free-text `timing` on `Batch` is replaced by `medium` (`HINDI` | `ENGLISH`), `defaultStartTime` (`HH:MM`), `defaultEndTime` (`HH:MM`), `defaultWeekdays` (`MON`..`SUN`), and optional `endsOn` (`YYYY-MM-DD`). Public `GET /batches` and `GET /batches/{id}` require at least one active fee plan. Other operations below remain proposals.
+Health, the four #5 identity operations, [student registration and profile reads](../backend/README.md#student-registration), [pending selections](../backend/README.md#pending-batch-selections), and #4 batch management & scheduling operations (OpenAPI `0.4.0`) are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). **Breaking change from earlier catalogue drafts:** free-text `timing` on `Batch` is replaced by `medium` (`HINDI` | `ENGLISH`), `defaultStartTime` (`HH:MM`), `defaultEndTime` (`HH:MM`), `defaultWeekdays` (`MON`..`SUN`), and optional `endsOn` (`YYYY-MM-DD`). Public `GET /batches` and `GET /batches/{id}` require at least one active fee plan. Other operations below remain proposals.
 
 ## Common conventions
 
@@ -28,7 +28,7 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 | #4 Ayush | GET /staff/batches/{id}/sessions | Optional `from`, `until`, `includeCancelled` → scheduled sessions in batch time zone | Admin or actively assigned Teacher. |
 | #4 Ayush | PATCH /staff/sessions/{id} and POST /staff/sessions/{id}/cancel | Reschedule times/teacher or soft-cancel without deleting history | Admin or assigned Teacher (`404` if unassigned). Reject closed, cancelled (on PATCH) or attendance-bearing sessions (`409 SESSION_LOCKED`). Emits `SESSION_RESCHEDULED` / `SESSION_CANCELLED` outbox events. |
 | #4 Ayush | GET /me/sessions | Optional `from`, `until`, `batchId`, `includeCancelled` → enrolled batch sessions | Student only (`403` for guardian/staff). Pending/withdrawn selections (`startsAt IS NULL`) return `[]` / `404` with `batchId`. Future enrollments see sessions on/after `startsAt`; expired enrollments return `[]` / `404` for upcoming reads and only in-period sessions for explicit historical `from`/`until` ranges. Date-only filters use UTC. |
-| #7 Alok | POST /me/selections and GET /me/selections | Batch ID and optional offered plan ID → pending selection or current list | Student only. Reject mismatched or retired plans. A selection never grants access. |
+| #7 Alok | POST /me/selections and GET /me/selections (implemented) | Batch UUID and optional plan UUID → pending selection or newest-first array | Registered student only. Require a class-matched catalogue batch with an active plan. Reject mismatched or retired plans. A selection never grants access. |
 | #9 Yash | GET /me/linked-students | Current verified guardian → limited linked summaries or empty list | No arbitrary link creation. Recheck access on every child read. |
 | #8 Ayush | GET /staff/students and /staff/students/{id} | Search, status and batch filters → scoped directory or profile | Admin or permitted assigned staff. Restrict sensitive fields and reject unrelated batch reads. |
 | #8 Ayush | GET /staff/batches/{id}/roster | Batch, cursor → active members and total | Enrolled only. Do not count pending selections. |
@@ -49,7 +49,7 @@ Paths in each row share the named owner. Each contract PR should add the exact s
 For a verified student who selects a batch, return only pending state. The directory finds the profile immediately. The enrolled roster total stays unchanged.
 
 ```json
-{"id":"selection-a","batchId":"batch-a","state":"pending","planId":null}
+{"id":"11111111-1111-4111-8111-111111111111","batchId":"22222222-2222-4222-8222-222222222222","state":"pending","planId":null}
 ```
 
 For a separate fictional enrolled student, use a two-session, two-assignment period. This is a dedicated integration fixture, independent of the fourteen-day demo seed.
