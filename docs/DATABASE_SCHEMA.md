@@ -8,6 +8,8 @@ The [active schema](../backend/prisma/schema.prisma) and [SQL constraints](../ba
 
 The most important distinction is **registered → selected → enrolled**. If a student registers and picks a batch, Ayush's directory should find the student, Alok's profile should resume the selection, and Yash's membership check should still deny Kishan's private files. The roster count must stay unchanged.
 
+See [what each table stores](#what-each-table-stores) for a guide to the 25 Priority 1 tables and six demo tables.
+
 ## Decisions for the team
 
 Record decisions in a review PR. Each reviewer can accept their rows or propose a specific change with an example. All rows start **pending**. Owner names indicate who prepares the decision.
@@ -24,6 +26,75 @@ Record decisions in a review PR. Each reviewer can accept their rows or propose 
 | D8 | Ayush + all | Progress uses eligible closed classes and due assignments. In-app notices first. | Confirm denominator rules, rounding, assignment recipients, admin audience and any external delivery requirement. |
 
 If D1 requires multiple institutes, revisit every ownership key, uniqueness constraint, query and access test before adoption. A batch is an academic group, not a tenant.
+
+## What each table stores
+
+The table names match the [active Prisma models](../backend/prisma/schema.prisma). The examples describe how the planned APIs should use these records. A database relationship alone does not authorize access.
+
+### Identity and access
+
+| Table | What one row represents |
+| --- | --- |
+| `Account` | A person's login identity, shared across roles, with phone verification and account status. |
+| `RoleGrant` | One period during which an account holds a role. Granting the same role again after revocation creates a new grant ID. |
+| `Challenge` | One OTP challenge, including its verifier, attempt count, expiry, use and invalidation. Verification can begin before an account exists. |
+| `AuthSession` | A login tied to a specific role grant, with a token digest, expiry and revocation time. |
+| `Student` | The registration and academic profile for one account. A proposed guardian contact does not grant access. |
+| `GuardianLink` | A verified link between a guardian account and one student. Siblings need separate links, each independently revocable. |
+
+### Batches and enrollment
+
+| Table | What one row represents |
+| --- | --- |
+| `Batch` | A class group with a level, schedule, start date, time zone and archive status. |
+| `TeachingAssignment` | One period of a teacher's assignment to a batch. A new assignment has its own ID so earlier assignments remain traceable. |
+| `FeePlan` | A version of a batch's one-time or installment pricing, with the total in paise. |
+| `PlanPart` | One scheduled amount and due date within a fee plan. It does not establish that anyone paid. |
+| `Selection` | A student's saved batch choice and optional fee plan. The student can resume registration without joining the roster. |
+| `Enrollment` | The membership period for a confirmed selection. Use active enrollments for roster counts and batch access. |
+
+### Attendance and coursework
+
+| Table | What one row represents |
+| --- | --- |
+| `ClassSession` | One scheduled class, its check-in window, location policy version and any closure or cancellation. |
+| `Attendance` | One enrollment's attendance result for one class session, with an optional link to private evidence. |
+| `Asset` | Metadata for a private file, including ownership, purpose, storage key, validation and removal. Attendance evidence also requires a capture ID and issue time. |
+| `Material` | A study file associated with a batch, its author and its publication time. |
+| `Assignment` | Homework for a batch, with instructions, an optional attachment, a deadline and publication or cancellation times. |
+| `Submission` | One enrollment's uploaded work for an assignment, with submission time, reviewer and completion time. |
+
+**Student progress** is calculated from eligible class sessions, attendance, assignments and submissions. See the [counting example](#attendance-learning-and-progress) for how enrollment dates affect the percentages.
+
+### Announcements and delivery
+
+| Table | What one row represents |
+| --- | --- |
+| `Announcement` | A staff-authored message with its title, body and creation time. |
+| `StudentTarget` | One student selected directly for an announcement. |
+| `BatchTarget` | One batch selected for an announcement. Combine its members with direct targets and remove duplicates before delivery. |
+| `OutboxEvent` | An event awaiting or completing processing, with a unique event key, source reference, retry count and processing times. |
+| `Notice` | An inbox item for one event, recipient and role. It retains the original role grant and records when the recipient read it. |
+
+### Audit and retries
+
+| Table | What one row represents |
+| --- | --- |
+| `AuditEntry` | A record of who performed an action, in which role, on which record and when. |
+| `RequestKey` | A request fingerprint and resulting resource reference for a retry key. Before reusing a result, the service must check the grant, request fingerprint and expiry. |
+
+### Demo data only
+
+The [local seed workflow](DATABASE.md) populates these six isolated tables. Use the Priority 1 models above for feature development.
+
+| Table | What one row represents |
+| --- | --- |
+| `DemoUser` | A fictional user with optional batch and guardian links. |
+| `DemoBatch` | A sample class group and its academic level. |
+| `DemoAssignment` | A sample homework task for a demo batch. |
+| `DemoSubmission` | One demo student's submission status for an assignment. |
+| `DemoAttendance` | A daily present or absent flag for one demo student. |
+| `DemoNotice` | A sample inbox message for one demo user. |
 
 ## How to read the diagrams
 
