@@ -229,7 +229,7 @@ The two clients share a single API. See [architecture](docs/ARCHITECTURE.md) for
 
 ## 🗺️ Development Roadmap
 
-Start with the [Priority 1 build order](docs/PRIORITY_1_ROADMAP.md) and [four-developer handoff](docs/DEVELOPER_HANDOFF.md). Build registration and batches together, then student and guardian access. Connect attendance and assignments to notifications and progress. Payment and exam integrations follow separately. See the [full ordered feature list](docs/FEATURES.md) for all thirteen areas.
+Start with the [Priority 1 build order](docs/PRIORITY_1_ROADMAP.md) and [four-developer handoff](docs/DEVELOPER_HANDOFF.md). Days 1–3 focus on the backend. Finish verification on Day 4 before starting the approved frontend screens. Continue integration and visual checks on Day 5. Implement registration and batch APIs together, then student and guardian access. Connect attendance and assignments to notifications and progress. Payment and exam integrations follow separately. See the [full ordered feature list](docs/FEATURES.md) for all thirteen areas.
 
 ## 🎯 Project Goal
 

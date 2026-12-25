@@ -1,6 +1,6 @@
 # Ambition Chemistry Classes — architecture and tech stack
 
-**First milestone** — Follow the [Priority 1 roadmap](PRIORITY_1_ROADMAP.md). Register a student, select an admin-created batch and show the pending student on the dashboard. Keep enrolled access separate.
+**First milestone** — Follow the [Priority 1 roadmap](PRIORITY_1_ROADMAP.md). Register a student, select an admin-created batch and verify the pending student through the staff directory API. Keep enrolled access separate.
 
 **Decision status** — The pnpm workspace uses TypeScript, Expo with React Native, Next.js, NestJS on Node.js and Prisma for PostgreSQL. The health endpoint and client connectivity checks are implemented. Domain modules and contracts beyond health are planned. Supporting tools listed below are suggestions unless present in the manifests.
 
@@ -51,11 +51,9 @@ Use server-confirmed state for check-ins and homework. Show pending uploads sepa
 
 Use the [developer handoff](DEVELOPER_HANDOFF.md) for module owners and the [security rules](../.agents/SECURITY.md) for access checks.
 
-- [ ] Alok documents setup and connects a physical phone and browser to the same development API.
-- [ ] Yash Gupta provides verified sessions and isolated synthetic records for pending, enrolled, linked and denied scenarios.
-- [ ] Ayush Maurya creates a batch on the dashboard. Alok selects it on mobile. Verify the registered directory changes and the enrolled count stays fixed.
-- [ ] Kishan verifies that a pending student cannot fetch private batch files or receive enrolled-only notices.
-- [ ] Run available type checks, unit and API tests and client builds. Record device coverage and any unverified cases.
+- [ ] Agree on request and response examples and coordinate migrations before writing dependent operations.
+- [ ] Verify the [backend acceptance checks](PRIORITY_1_ROADMAP.md#backend-acceptance-checks) through HTTP and persistent storage.
+- [ ] Start frontend work on Day 4 after all in-scope backend checks pass. Continue integration on Day 5. Reuse the verified contracts for both clients.
 
 ## 4. Future reference for online tests (§9)
 

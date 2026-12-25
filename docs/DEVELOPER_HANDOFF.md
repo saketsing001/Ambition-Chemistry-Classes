@@ -1,73 +1,256 @@
-# Four-developer handoff
+# Five-day developer handoff
 
-Use the [build order and acceptance script](PRIORITY_1_ROADMAP.md) alongside [FEATURES.md](FEATURES.md). Use these as daily targets. Carry incomplete checks forward explicitly. Each owner delivers working behavior, tests and setup notes. The reviewer runs the feature from a second account or device.
+Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance checks](PRIORITY_1_ROADMAP.md#backend-acceptance-checks) in #15–#18. Once verified, begin the frontend tasks in those same issues. Day 5 continues with #19–#22. Day numbers are targets, and blocked work stays open.
 
-## Day 1 kickoff
+| Day | Alok | Ayush Maurya | Yash Gupta | Kishan |
+| --- | --- | --- | --- | --- |
+| Day 1 | [#3](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/3) Register students and read their own profiles | [#4](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/4) Create and edit batches and expose the catalogue | [#5](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/5) Verify identity and establish staff and student sessions | [#6](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/6) Protect attendance and coursework files |
+| Day 2 | [#7](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/7) Save pending batch selections and resume registration | [#8](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/8) Serve the student directory and enrolled rosters | [#9](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/9) Enforce guardian links and verified batch membership | [#10](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/10) Implement notification storage and authorized inbox APIs |
+| Day 3 | [#11](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/11) Verify registration through roster and guardian APIs | [#12](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/12) Expose staff attendance reads and announcement commands | [#13](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/13) Record attendance and produce absence events | [#14](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/14) Publish coursework and record submissions |
+| Day 4 | [#15](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/15) Student registration and batch selection | [#16](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/16) Shared UI, navigation and Home | [#17](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/17) Attendance history and check-in | [#18](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/18) Academics, materials and assignments |
+| Day 5 | [#19](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/19) Profile and student journey | [#20](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/20) Progress, staff workflows and UI review | [#21](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/21) Linked guardian views and access checks | [#22](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/22) Notifications and coursework integration |
 
-| Developer | First deliverable | Decisions to bring to kickoff |
+## Ownership and handoffs
+
+| Owner | Owns | Coordinate with |
 | --- | --- | --- |
-| Alok | Verify the workspace on a second machine and add the mobile navigation shell | Development devices, Android and iOS builds and setup constraints |
-| Ayush Maurya | Dashboard shell, staff navigation, batch form and roster using shared sample records | Confirm team availability, client dates, staff sign-in, teacher scope and who may complete homework |
-| Yash Gupta | Verify the health endpoint, prepare isolated data and examples for authenticated, denied and pending states | OTP sandbox, guardian verification and sibling rules, institute time zone, class schedule, radius, accuracy, cutoff and photo retention |
-| Kishan | Synthetic two-batch scenario, private upload examples and notification recipient tests | Storage approval, file types and limits, late work and resubmission rules, assignment recipients and delivery channels |
+| Alok | Verified student profile, batch selection, resumed state and student or guardian API journey tests | Consume Yash’s verified identity and Ayush’s catalogue. Keep selection separate from paid enrollment. |
+| Ayush | Batch catalogue, directory, roster, staff history reads, announcement endpoint and combined progress | Use Yash’s attendance records and Kishan’s coursework counts. Delegate notification delivery to Kishan. |
+| Yash | Sessions, permissions, guardian links, enrollment checks, attendance writes, closure and source counts | Provide access checks to all owners. Send absence events to Kishan. Coordinate schema changes and migration order. |
+| Kishan | Private file access, teaching materials, assignment state, homework counts, notification audience and delivery | Share file references with Yash and delivery contracts with Ayush. Keep attendance media separate from coursework. |
 
-Confirm open decisions before implementing the affected policies. The [architecture guide](ARCHITECTURE.md) documents the selected stack and planned modules. Until a dependency is available, use fictional examples for component tests and keep live verification open.
+## Start together
 
-## Work by owner
+1. Agree on the [feature requirements](FEATURES.md), [security rules](../.agents/SECURITY.md) and [API contract](../backend/contracts/openapi.json). Confirm staff scope, guardian verification, OTP sandbox, storage, attendance cutoffs, deadlines and completion authority before implementing affected rules.
+2. Agree on example success, empty, pending and denied responses before parallel work. Each owner updates their operations and tests. Yash coordinates shared models, API bootstrap and migration order. Never edit applied migrations.
+3. Use short branches and consumer review. Verify the merged service daily with an isolated [local database](DATABASE.md). Demo records cannot sign in. Use approved test sessions and providers for protected workflows. Keep credentials and personal data out of evidence.
 
-### Alok — foundation and mobile
+## Backend checklists for Days 1–4
 
-- [ ] **Day 1** — Prepare navigation and registration against sample responses.
-- [ ] **Day 2** — Connect verified sign-in and selection. Restore pending state after restart. Add guardian home and unlinked state, role-aware navigation and the inbox shell. Clear private cached records on account changes.
-- [ ] **Day 3** — Own camera, GPS, permissions, check-in retry and attendance history. Give Kishan the navigation and shared components for coursework and inbox screens.
-- [ ] **Day 4** — Connect progress, check guardian restrictions and package tested Android and iOS builds. Yash reviews session expiry and denied access.
+### Day 1 · [#3](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/3) Register students and read their own profiles
 
-### Ayush Maurya — admin workflows and progress
+**Owner** Alok / **Review with** Yash Gupta (@yash9359)
 
-- [ ] **Day 1** — Own batch forms, administration and catalogue service, plan configuration and validation. Return batch details for mobile. Get enrolled counts from Yash's membership rules.
-- [ ] **Day 2** — Build registered student search, profile and roster with pending and enrolled states. Integrate staff permissions and provide dashboard navigation to Kishan.
-- [ ] **Day 3** — Build daily attendance and individual history views. Add the admin announcement composer using Kishan's delivery service.
-- [ ] **Day 4** — Aggregate eligible attendance and assignment counts, add profile histories and lead the walkthrough. Alok checks mobile totals against the staff view.
+§1 · Agree with Yash on the verified identity from #5. Publish the request and response examples before integration.
 
-### Yash Gupta — identity, enrollment controls and attendance
+- [ ] Validate class, personal details, father’s name and guardian number against the approved schema.
+- [ ] Persist one profile per verified student and return only their own profile. Registration alone cannot grant guardian access.
+- [ ] Test retries, invalid fields, unauthenticated writes and attempts to read another profile.
 
-- [ ] **Day 1** — Define the contracts and begin approved staff sessions, single-use rate-limited OTP, student profile persistence and batch selection. Expose shared checks for assigned staff and enrolled students.
-- [ ] **Day 2** — Finish sign-in and pending selection. Resolve verified guardian links and enforce read access on every resource. Provide isolated synthetic memberships. Test unlinked, revoked and cross-batch requests.
-- [ ] **Day 3** — Validate private capture, location and class window on the server. Record once per student and session. Close eligible sessions once, resolve absences and send events to Kishan.
-- [ ] **Day 4** — Supply eligible session counts and history. Exercise duplicate and concurrent requests. Ayush reviews authorization and roster consistency.
+### Day 1 · [#4](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/4) Create and edit batches and expose the catalogue
 
-### Kishan — coursework, private files and notifications
+**Owner** Ayush Maurya / **Review with** Alok (@Alok-Pandey-Coder)
 
-- [ ] **Day 1** — Provide private upload and authorized download helpers. Validate type and size, generate storage keys on the server and separate attendance photos from coursework access.
-- [ ] **Day 2** — Build notification delivery, recipient selection, inbox list and read state. Connect mobile inbox and staff absence alerts. Test with overlapping announcement audiences.
-- [ ] **Day 3** — Own teacher material and assignment screens, student download and submission screens, services and review transitions. Trigger a notice when homework becomes available.
-- [ ] **Day 4** — Supply assignment history and completion counts. Test interrupted uploads, unauthorized downloads and delivery retries. Yash reviews private file access.
+§2 · Agree with Alok on catalogue fields for #7 and Yash on staff permissions in #5.
 
-If Kishan has only the short daily slot from the former plan, re-estimate before starting. Move teacher screens to Ayush and student coursework screens to Alok first. Keep ownership of file rules and event delivery explicit.
+- [ ] Validate name, class, timing, start date, total fee and one-time or installment plan options.
+- [ ] Implement authorized staff writes and minimal catalogue list and detail reads. Exclude private roster data.
+- [ ] Test invalid plans, unauthorized edits and updated details on a fresh read. Leave charging and activation deferred.
 
-## Integration agreements
+### Day 1 · [#5](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/5) Verify identity and establish staff and student sessions
 
-| Producer → consumer | Agree before coding | Failure to exercise |
-| --- | --- | --- |
-| Ayush ↔ Yash → Alok | Stable batch identifier, class, schedule, plan options, selection state and server-derived membership | Repeated selection never grants access or increments enrollment |
-| Yash → all owners | Verified role, permitted records, session expiry and denied responses. Apply the [security rules](../.agents/SECURITY.md) on the server. | Changing an identifier or switching roles never reveals another student's data |
-| Kishan → Yash and Alok | Private file reference, permitted purpose, upload status and retry behavior | A homework file cannot be used as attendance evidence |
-| Yash and Ayush → Kishan | Stable event identifier, event type, source record and audience. Resolve recipients on the server. | Replaying a closure or announcement creates no duplicate inbox entries |
-| Yash and Kishan → Ayush → Alok | Same student, batch and period. Proposed ratios are present / eligible closed sessions and completed / eligible assignments. Return counts with percentages. | A zero denominator displays unavailable. Submitted work stays distinct from completed work |
+**Owner** Yash Gupta / **Review with** Ayush Maurya (@ayush3739)
 
-Use the [design guide](designs/design.md) and [mobile screen inventory](designs/Ambition_Developer_Handoff.md). Reuse frames 19–24 and 18 for onboarding and profile, 29–30 for guardians, 3 and 13 for attendance, 6–8 for coursework, 17 for notifications and 4 for progress. Frames 1–2 provide shared navigation. Reserve enrollment confirmation for verified success.
+§1, §11 · Provide the session contract to #3 and #4 first. Confirm staff sign-in, OTP sandbox and permission rules before connecting services.
 
-## Parallel work without conflicting edits
+- [ ] Implement approved OTP request and verification with expiry, single use and rate limits. Keep codes out of logs and responses.
+- [ ] Derive identity and role on the server. Enforce staff scope, session expiry and revocation.
+- [ ] Test expired, replayed and invalid codes and denied staff access. Alok owns profile and selection writes.
 
-| Shared area | Coordinator | Rule |
-| --- | --- | --- |
-| Root tooling, workspace and mobile navigation | Alok | Announce dependency changes. Reconcile package manifests first and regenerate the lockfile with pnpm after merging. |
-| Staff shell and routes | Ayush | Give each feature a separate folder. Agree on route names before registering them in the shell. |
-| API bootstrap, OpenAPI and migrations | Yash Gupta | Review example responses with both consumers first. Merge migrations in sequence. Never edit an applied migration. |
-| File access and event delivery | Kishan | Share upload and event contracts early. Keep audience resolution in one place. |
+### Day 1 · [#6](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/6) Protect attendance and coursework files
 
-Start a short branch per change from current main. Merge the agreed contract and examples first. Build client states and server behavior in parallel. Keep changes additive for installed mobile clients. Run `pnpm check` and the affected build before requesting review from the consumer. Use the existing pull request template.
+**Owner** Kishan (@kishan-7070) / **Review with** Yash Gupta (@yash9359)
 
-## Merge and review
+§7, §8 · Agree on purpose-specific access with Yash (#5, #9) and obtain approval for file limits, retention and storage.
 
-At the end of each working day, run one shared scenario against the same development service. Each owner records the change, test evidence, remaining blocker and next recipient. Confirm any changed response with its consumer before merging. Keep credentials, OTPs, personal details, photos and precise coordinates out of evidence. Record live device checks separately from simulated cases.
+- [ ] Validate type and size, generate private storage keys and return opaque references.
+- [ ] Authorize each read and write. Separate attendance photos from teacher materials and student submissions.
+- [ ] Test interrupted uploads, wrong file purpose, unauthorized downloads and cross-batch access.
+
+### Day 2 · [#7](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/7) Save pending batch selections and resume registration
+
+**Owner** Alok / **Review with** Yash Gupta (@yash9359)
+
+§1, §2 · Consume #3, #4 and #5. Agree with Yash on the authoritative membership state in #9.
+
+- [ ] Validate the chosen batch against catalogue availability and student eligibility.
+- [ ] Persist and retrieve the authenticated student’s selection after a new session. Keep selection distinct from enrollment.
+- [ ] Test duplicate and invalid requests. Verify unchanged roster counts and denied access to enrolled resources.
+
+### Day 2 · [#8](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/8) Serve the student directory and enrolled rosters
+
+**Owner** Ayush Maurya / **Review with** Yash Gupta (@yash9359)
+
+§2, §6 · Use #3, #4 and #5. Consume selection from #7 and verified membership from #9.
+
+- [ ] Add scoped search, pagination and student details with permitted guardian and enrollment fields.
+- [ ] List enrolled students separately from pending selections. Calculate full authorized totals on the server.
+- [ ] Check denied cross-batch reads, empty batches and counts across multiple pages. Defer financial and test history.
+
+### Day 2 · [#9](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/9) Enforce guardian links and verified batch membership
+
+**Owner** Yash Gupta / **Review with** Alok (@Alok-Pandey-Coder)
+
+§1, §11 · Build on #5. Agree with Alok on #3 and #7. Publish shared access checks for #8, #10, #13 and #14.
+
+- [ ] Resolve verified links and return a safe unlinked result. Never infer access solely from a submitted phone number.
+- [ ] Check student ownership, current guardian links, staff scope and enrollment against server records.
+- [ ] Test revocation, swapped IDs, guardian writes and pending access. Supply isolated synthetic enrolled fixtures without a login bypass.
+
+### Day 2 · [#10](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/10) Implement notification storage and authorized inbox APIs
+
+**Owner** Kishan (@kishan-7070) / **Review with** Ayush Maurya (@ayush3739)
+
+§12 · Use #5 and #9. Provide one event and audience contract to Ayush (#12), Yash (#13) and coursework (#14).
+
+- [ ] Resolve recipients server-side and deduplicate by source event and recipient.
+- [ ] Implement an account-scoped inbox and read state. Recheck access and prevent cross-account reads or edits.
+- [ ] Test overlapping audiences, retries and revoked links. Keep payment and exam events deferred.
+
+### Day 3 · [#11](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/11) Verify registration through roster and guardian APIs
+
+**Owner** Alok / **Review with** Yash Gupta (@yash9359)
+
+§1, §2, §6, §11 · Run against #3–#5 and #7–#9. Report any access failures to Yash and roster mismatches to Ayush.
+
+- [ ] Write repeatable API integration tests for verified registration, catalogue selection and session resume.
+- [ ] Check that the directory lists a pending student while enrolled totals remain unchanged and protected files stay denied.
+- [ ] Verify linked, unrelated and revoked scenarios using separate synthetic memberships. Record persisted state after retries.
+
+### Day 3 · [#12](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/12) Expose staff attendance reads and announcement commands
+
+**Owner** Ayush Maurya / **Review with** Kishan (@kishan-7070)
+
+§6, §7, §12 · Use #8 and #9. Agree first on attendance reads with Yash (#13) and audience delivery with Kishan (#10).
+
+- [ ] Provide scoped batch-by-date roster and individual history reads using Yash’s source records. Distinguish unmarked sessions from absence.
+- [ ] Accept admin announcements for selected students or batches. Delegate recipient resolution and delivery to #10.
+- [ ] Verify teacher scope, unauthorized announcements, overlapping targets and agreement with persisted attendance.
+
+### Day 3 · [#13](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/13) Record attendance and produce absence events
+
+**Owner** Yash Gupta / **Review with** Ayush Maurya (@ayush3739)
+
+§7, §12 · Use #6, #9 and #10. Supply attendance records and counts to Ayush (#12, #16). Confirm accuracy, radius and closure rules first.
+
+- [ ] Validate student membership, capture purpose, location quality, radius and session window. Record server time.
+- [ ] Enforce one accepted check-in per student and session under concurrent retries. Provide eligible and attended counts.
+- [ ] Close sessions once. Emit one absence event per eligible missed session for student, linked guardian and admin. Protect photos and coordinates.
+
+### Day 3 · [#14](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/14) Publish coursework and record submissions
+
+**Owner** Kishan (@kishan-7070) / **Review with** Yash Gupta (@yash9359)
+
+§8, §12 · Use private files from #6, access checks from #9 and notifications from #10. Confirm late work and completion permissions.
+
+- [ ] Allow assigned teachers to publish private materials and assignments with deadlines. Emit one assignment notice.
+- [ ] Authorize batch downloads, student submissions and staff review. Enforce pending, submitted and completed transitions.
+- [ ] Expose submission history and eligible and completed counts for #16. Test deadlines, duplicate submissions, wrong batch and guardian writes.
+
+### Day 4 · [#15](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/15) Verify student and guardian API journeys
+
+**Owner** Alok / **Review with** Ayush Maurya (@ayush3739)
+
+§1, §10, §11 · Extend #11 using #13, #14 and the integrated progress response from #16. Agree on expected examples before running.
+
+- [ ] Exercise profile, attendance history, progress and permitted inbox reads using separate authenticated sessions.
+- [ ] Compare corresponding student and linked guardian totals. Deny unlinked access, wrong IDs and all guardian academic writes.
+- [ ] Check empty and unavailable states against the mobile reference. Resolve missing fields before implementing screens.
+
+### Day 4 · [#16](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/16) Aggregate progress and verify the staff API journey
+
+**Owner** Ayush Maurya / **Review with** Alok (@Alok-Pandey-Coder)
+
+§6, §10 · Use #8, #12, #13 and #14. Share expected responses with Alok (#15) early. Collect independent evidence from #17 and #18.
+
+- [ ] Calculate attendance and homework ratios from eligible source counts on the server. Return counts, period and unavailable states for empty denominators.
+- [ ] Expose authorized individual progress and history. Keep unpublished or unavailable exam data out of aggregates.
+- [ ] Verify one of two attended and one of two completed yields 50% for each. Reconcile staff reads with #15 and record remaining blockers before frontend work.
+
+### Day 4 · [#17](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/17) Verify attendance integrity and authorization
+
+**Owner** Yash Gupta / **Review with** Ayush Maurya (@ayush3739)
+
+§7, §10, §11 · Exercise #5, #9, #12 and #13. Send reconciled session totals to Ayush (#16).
+
+- [ ] Test radius boundary, poor accuracy, invalid evidence, expired sessions and wrong-batch access.
+- [ ] Replay concurrent check-ins and closure after an interrupted response. Verify persisted rows and one absence event per missed session.
+- [ ] Compare eligible counts with staff history. Confirm revoked access and no private media or precise coordinates in responses or logs.
+
+### Day 4 · [#18](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/18) Verify private coursework and notification delivery
+
+**Owner** Kishan (@kishan-7070) / **Review with** Yash Gupta (@yash9359)
+
+§8, §10, §12 · Exercise #6, #10 and #12–#14. Send completion counts and recipient evidence to Ayush (#16).
+
+- [ ] Test interrupted uploads, unauthorized downloads, deadline handling and replayed submissions against isolated storage.
+- [ ] Reconcile eligible, submitted and completed work. Confirm submitted alone does not count as completed.
+- [ ] Replay announcements, assignments and absence events. Check intended recipients only, one notice each and safe retry after failure.
+
+## Frontend build and verification
+
+Ayush owns shared components, tokens, route registration and visual review. Publish the route names and component interfaces before teammates start their feature branches. Match [design.md](designs/design.md), final Figma frames and the [screen inventory](designs/Ambition_Developer_Handoff.md). Ignore archived and experimental designs. Use existing components and approved assets.
+
+Page numbers below refer to the 32-page local export `docs/designs/Ambition - Final Mobile App.pdf`, not Figma frame IDs. The local `ambition ui.fig` file and PDF are outside Git. Use the [final Figma file](https://www.figma.com/design/8iQFbnVTy5DO0Hmi1dGokH/ambition-ui?node-id=0-1) or request approved exports from Ayush. If a web frame, mobile state or asset is missing, flag it for design approval. Do not improvise a staff layout from a phone screen.
+
+### Day 4 · Alok · [#15](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/15) Student registration and batch selection
+
+Mobile PDF pages 1–6.
+
+- [ ] Connect welcome, mobile login, OTP, registration and batch list/details to #3–#5 and #7. Use Ayush’s shared components from #16.
+- [ ] Verify expired OTP, validation, restart and pending selection. Never display enrollment confirmation for a pending student.
+
+### Day 4 · Ayush · [#16](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/16) Shared UI, navigation and Home
+
+Mobile PDF pages 11.
+
+- [ ] Own shared tokens, assets, components, route registration and Home. Publish route names first. Keep Home, Academics, Progress, Fees and Profile in order. Wire the bell to Kishan and attendance shortcut to Yash.
+- [ ] Review the five-tab layout and Home with the team. Keep Fees inactive and avoid fabricated metrics. Coordinate staff routes using approved staff references only.
+
+### Day 4 · Yash · [#17](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/17) Attendance history and check-in
+
+Mobile PDF pages 23–24.
+
+- [ ] Build attendance history and live photo/GPS capture from the Home shortcut. Connect #6 and #13. Keep attendance outside the root tab bar.
+- [ ] Test denied permissions, poor location, outside radius and interrupted retry. Show success only after server confirmation. No new QR requirement.
+
+### Day 4 · Kishan · [#18](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/18) Academics, materials and assignments
+
+Mobile PDF pages 12, 16–18.
+
+- [ ] Own Academics and resource, assignment list and detail screens. Use #6 and #14 for authorized downloads, deadlines and homework submission.
+- [ ] Verify pending, submitted and completed states, interrupted upload recovery and denied access. Keep online exams deferred.
+
+### Day 5 · Alok · [#19](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/19) Profile and student journey
+
+Mobile PDF pages 1–6, 11, 15.
+
+- [ ] Connect Profile to #3 and session handling to #5. Integrate sign-out and pending-state recovery with #15 and Home in #16.
+- [ ] Replay registration through selection. Switch accounts and confirm cached data clears. Check pending accounts cannot open enrolled content through a direct link.
+
+### Day 5 · Ayush · [#20](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/20) Progress, staff workflows and UI review
+
+Mobile PDF pages 11, 13.
+
+- [ ] Connect Progress to #16. Lead the staff batch, directory, roster, announcements and progress integration using #4, #8, #12 and #16 only where approved web designs exist. Coordinate teacher routes with Kishan.
+- [ ] Compare the 50% attendance and completion example across approved views. Review all owners’ screenshots and navigation. Record missing staff frames as blocked.
+
+### Day 5 · Yash · [#21](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/21) Linked guardian views and access checks
+
+Mobile PDF pages 29–32.
+
+- [ ] Connect linked and unlinked guardian states, attendance history and progress to #9, #13 and #16. Reuse #17 history and Ayush’s progress components. Keep guardian navigation separate within the same app.
+- [ ] Test revoked access, account switching and direct links. No academic writes, student actions or payment flow.
+
+### Day 5 · Kishan · [#22](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/22) Notifications and coursework integration
+
+Mobile PDF pages 14, 16–18.
+
+- [ ] Connect the Home bell to the inbox, read state and authorized destinations using #10 and #18. Integrate teacher uploads and review with #14 only where approved staff frames exist.
+- [ ] Verify audience isolation, retries and one notice per intended recipient. Check homework status refresh after teacher review. Flag missing staff frames.
+
+## Review before closing
+
+- Keep the student tabs in the approved order. Attendance opens from Home. Keep payment pages 7–10 and 25–28 and exam pages 19–22 outside P1. Never show mock payments or exam scores as real data.
+- Verify real API reads and writes, authorization failures, account changes and retry behavior. Compare sanitized screenshots with approved frames at 390 width and narrower sizes. Check safe areas, accessibility, loading, empty and error states.
+- Record the build, platform, verified flows and remaining gaps. Keep failed or missing-design work open. Backend sign-off is recorded separately from UI completion on Day 4 issues.
