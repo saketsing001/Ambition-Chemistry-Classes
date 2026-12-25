@@ -27,10 +27,10 @@ BEGIN
     RAISE EXCEPTION 'duplicate guardian link accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-  INSERT INTO "Batch" (id,name,level,timing,"startsOn","timeZone","updatedAt")
-    VALUES (b,'Fixture','CLASS_11','Morning',current_date,'Asia/Kolkata',t);
-  INSERT INTO "Batch" (id,name,level,timing,"startsOn","timeZone")
-    VALUES (other_batch,'Fixture','CLASS_11','Evening',current_date,'Asia/Kolkata');
+  INSERT INTO "Batch" (id,name,level,medium,"defaultStartTime","defaultEndTime","defaultWeekdays","startsOn","timeZone","updatedAt")
+    VALUES (b,'Fixture','CLASS_11','ENGLISH',TIME '07:00:00',TIME '08:00:00',ARRAY['MON','WED','FRI']::"Weekday"[],current_date,'Asia/Kolkata',t);
+  INSERT INTO "Batch" (id,name,level,medium,"defaultStartTime","defaultEndTime","defaultWeekdays","startsOn","timeZone")
+    VALUES (other_batch,'Fixture','CLASS_11','HINDI',TIME '17:00:00',TIME '18:00:00',ARRAY['TUE','THU','SAT']::"Weekday"[],current_date,'Asia/Kolkata');
   INSERT INTO "FeePlan" (id,"batchId",kind,version,"totalPaise")
     VALUES (plan,other_batch,'ONE_TIME',1,100);
   BEGIN
@@ -60,13 +60,25 @@ BEGIN
   INSERT INTO "Enrollment" (id,"studentId","batchId","startsAt")
     VALUES (e,s,b,t + interval '1 day');
   BEGIN
-    INSERT INTO "ClassSession" (id,"batchId","startsAt","closesAt","locationPolicyVersion")
-      VALUES (lesson,b,t,t,'fixture');
+    INSERT INTO "ClassSession" (id,"batchId","startsAt","endsAt","closesAt","locationPolicyVersion")
+      VALUES (lesson,b,t,t + interval '1 hour',t,'fixture');
     RAISE EXCEPTION 'empty class window accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-  INSERT INTO "ClassSession" (id,"batchId","startsAt","closesAt","locationPolicyVersion")
-    VALUES (lesson,b,t,t + interval '1 hour','fixture');
+  BEGIN
+    INSERT INTO "ClassSession" (id,"batchId","startsAt","endsAt","closesAt","locationPolicyVersion")
+      VALUES (lesson,b,t,t,t + interval '1 hour','fixture');
+    RAISE EXCEPTION 'invalid endsAt accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  INSERT INTO "ClassSession" (id,"batchId","startsAt","endsAt","closesAt","locationPolicyVersion")
+    VALUES (lesson,b,t,t + interval '1 hour',t + interval '1 hour','fixture');
+  BEGIN
+    INSERT INTO "ClassSession" (id,"batchId","startsAt","endsAt","closesAt","locationPolicyVersion")
+      VALUES (gen_random_uuid(),b,t + interval '30 minutes',t + interval '90 minutes',t + interval '90 minutes','fixture');
+    RAISE EXCEPTION 'overlapping batch session accepted';
+  EXCEPTION WHEN exclusion_violation THEN NULL;
+  END;
   BEGIN
     INSERT INTO "Attendance" ("sessionId","enrollmentId","batchId",result)
       VALUES (lesson,next_choice,b,'PRESENT');
