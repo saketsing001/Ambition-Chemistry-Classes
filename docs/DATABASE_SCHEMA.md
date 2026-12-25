@@ -1,10 +1,10 @@
-# Database proposal for team review
+# Database schema (Priority 1 final)
 
-**P1 schema v3 · Policy decisions pending · PostgreSQL + Prisma**
+**P1 schema v3 + batch scheduling · Active PostgreSQL + Prisma schema · Policy decisions D1–D8 remain tracked below**
 
 [Open the editable Priority 1 ER diagram in Eraser](https://app.eraser.io/workspace/p02mNIY10dofM7ITnTZf?origin=share). Use Canvas to trace relationships and Document for the composite keys and review notes. The diagrams below are available without Eraser access.
 
-The [active schema](../backend/prisma/schema.prisma) and [SQL constraints](../backend/prisma/migrations/202612250002_priority_one/migration.sql) supersede the [original draft](proposals/priority-1.prisma). Each grant has its own ID. Sessions, notices and retry keys retain that grant identity. Attendance assets require a capture reference and issue time. Services still need to verify freshness, ownership and current permissions. The [seed workflow](DATABASE.md) creates demo records only.
+The [active schema](../backend/prisma/schema.prisma) and sequential SQL migrations — [`202612250001_demo`](../backend/prisma/migrations/202612250001_demo/migration.sql), [`202612250002_priority_one`](../backend/prisma/migrations/202612250002_priority_one/migration.sql), [`202612250003_p1_v3`](../backend/prisma/migrations/202612250003_p1_v3/migration.sql), and [`202612250004_batch_scheduling`](../backend/prisma/migrations/202612250004_batch_scheduling/migration.sql) — supersede the [original draft](proposals/priority-1.prisma). Any future schema change must be added as a new forward migration and documented here. Each grant has its own ID. Sessions, notices and retry keys retain that grant identity (and `RequestKey` replay verifies `grantId`). `Account` holds shared identity (`name`, `email`, phone) across all roles while `Student`, `GuardianLink`, and `TeachingAssignment` remain separate tables. `Selection` is merged into `Enrollment` (`startsAt` is `NULL` for pending/withdrawn choices; non-null for activated membership, enforced by DB triggers on `Attendance` and `Submission`). `Batch` stores structured default schedule fields (`medium`, `defaultStartTime`, `defaultEndTime`, `defaultWeekdays`, optional `endsOn`). `ClassSession` represents each scheduled occurrence with `endsAt`, separate `closesAt` for attendance verification, optional scoped teacher attribution (`teacherId` + `teachingAssignmentId`), `rescheduledAt`, and GiST exclusion constraints preventing overlapping non-cancelled sessions per batch and per teacher while permitting back-to-back classes. Attendance assets require a capture reference and issue time. Services still need to verify freshness, ownership and current permissions. The [seed workflow](DATABASE.md) creates demo records only.
 
 The most important distinction is **registered → selected → enrolled**. If a student registers and picks a batch, Ayush's directory should find the student, Alok's profile should resume the selection, and Yash's membership check should still deny Kishan's private files. The roster count must stay unchanged.
 
@@ -55,8 +55,8 @@ The table names match the [active Prisma models](../backend/prisma/schema.prisma
 
 | Table | What one row represents |
 | --- | --- |
-| `Batch` | A class group with a level, schedule, start date, time zone and archive status. |
-| `TeachingAssignment` | One period of a teacher's assignment to a batch. A new assignment has its own ID so earlier assignments remain traceable. |
+| `Batch` | A class group (morning and evening are separate batches) with academic level, `medium` (`HINDI`/`ENGLISH`), structured `defaultStartTime`/`defaultEndTime` (`TIME(0)`), `defaultWeekdays` (`Weekday[]`), `startsOn`, optional `endsOn`, `timeZone` and archive status. |
+| `TeachingAssignment` | One period of a teacher's assignment to a batch. A new assignment has its own ID so earlier assignments remain traceable. Composite unique `(id, teacherId, batchId)` supports scoped session attribution. |
 | `FeePlan` | A version of a batch's one-time or installment pricing, with the total in paise. |
 | `PlanPart` | One scheduled amount and due date within a fee plan. It does not establish that anyone paid. |
 | `Enrollment` | A saved choice with an optional plan and, after activation, a membership period. Use active enrollments for roster counts and batch access. |
@@ -65,7 +65,7 @@ The table names match the [active Prisma models](../backend/prisma/schema.prisma
 
 | Table | What one row represents |
 | --- | --- |
-| `ClassSession` | One scheduled class, its check-in window, location policy version and any closure or cancellation. |
+| `ClassSession` | One scheduled occurrence of a `Batch`, with `startsAt`, `endsAt`, separate `closesAt` for attendance verification, `locationPolicyVersion`, optional scoped teacher attribution (`teacherId` + `teachingAssignmentId`), `rescheduledAt`, `closedAt`, `cancelledAt` and timestamps. Supports multiple non-overlapping classes per day (no unique constraint on batch + date). |
 | `Attendance` | One enrollment's attendance result for one class session, with an optional link to private evidence. |
 | `Asset` | Metadata for a private file, including ownership, purpose, storage key, validation and removal. Attendance evidence also requires a capture ID and issue time. |
 | `Material` | A study file associated with a batch, its author and its publication time. |
@@ -146,6 +146,8 @@ erDiagram
 ```mermaid
 erDiagram
   Batch ||--o{ ClassSession : schedules
+  Account o|--o{ ClassSession : teaches
+  TeachingAssignment o|--o{ ClassSession : scopes
   ClassSession ||--o{ Attendance : records
   Enrollment ||--o{ Attendance : qualifies
   Asset o|--o| Attendance : evidence
@@ -158,7 +160,9 @@ erDiagram
   Asset ||--o{ Submission : homework
 ```
 
-- **§7 · #13, #17** — Store concrete session windows, server time and the version of the approved location policy. Resolve that version from protected configuration. Validate live capture, accuracy and radius on the server. Rejecting a capture leaves the student unmarked. Serialize check-in and closure on the same session. At closure create absent rows only for eligible missing students and emit the events atomically. A cancelled session contributes nothing.
+- **§2 Scheduling (`ClassSession`) · #4** — No separate recurring-schedule table is used. Bulk generation expands a date range, weekdays and excluded holidays into `ClassSession` rows using the batch's structured defaults (or explicit overrides) in `batch.timeZone`. Half-open GiST exclusion constraints (`[startsAt, endsAt)`) prevent overlapping non-cancelled sessions for the same batch and for the same assigned teacher under concurrent requests while allowing back-to-back sessions and multiple sessions per day. Cancelled sessions are excluded from overlap checks and attendance. Batch `startsOn`/`endsOn`/`timeZone` updates are rejected (`409 BATCH_DATES_CONFLICT`) if any active, closed, or attendance-bearing session would fall outside the updated bounds. Rescheduling and cancellation emit `SESSION_RESCHEDULED` / `SESSION_CANCELLED` `OutboxEvent` entries transactionally; closed or attendance-bearing sessions cannot be modified or cancelled.
+- **§2 Student schedule authorization (`GET /v1/me/sessions`)** — `STUDENT` role only (`403` for guardian/staff). Visibility is evaluated per session occurrence against activated `Enrollment` rows (`startsAt IS NOT NULL`): a session is visible iff `enrollment.startsAt <= session.startsAt` and (`enrollment.endsAt IS NULL` or `session.startsAt < enrollment.endsAt`). `closedAt` tracks the choice state and does not revoke an activated membership. Pending (`startsAt IS NULL, closedAt IS NULL`) and withdrawn (`startsAt IS NULL, closedAt IS NOT NULL`) choices never grant schedule access (`[]` on list, `404` when probing `?batchId=`). Future enrollments see only sessions starting on/after their `startsAt`. Expired enrollments see nothing on default upcoming reads (`from = now`) and `404` with `?batchId=`, while explicit historical `from`/`until` reads return only sessions that occurred during `[enrollment.startsAt, enrollment.endsAt)`. Cancelled sessions are excluded by default.
+- **§7 · #13, #17** — Store concrete session windows (`closesAt` remains separate from `endsAt`), server time and the version of the approved location policy. Resolve that version from protected configuration. Validate live capture, accuracy and radius on the server. Rejecting a capture leaves the student unmarked. Serialize check-in and closure on the same session. At closure create absent rows only for eligible missing students and emit the events atomically. A cancelled session contributes nothing.
 - **§8 · #6, #14, #18** — Validate the asset owner, purpose, batch entitlement and readiness before attachment or download. A published eligible assignment without a submission is pending. A submission is submitted until completion with a reviewer. Revisions would need a version table before permitting replacements. Retain metadata after purging bytes only for the approved period.
 - **§10 · #16** — Derive progress from source facts. Use the same student, batch, period and as-of instant for every viewer. Aggregate attendance and homework separately before joining to avoid multiplying counts. Return `null` for a zero denominator. Do not persist percentages on Student.
 
@@ -190,10 +194,10 @@ erDiagram
 
 | Layer | Safeguard | Verification before merge |
 | --- | --- | --- |
-| Prisma schema | Composite references bind plan to batch and attendance or submission to the same batch as enrollment. | Try a cross-batch insert for each relationship and expect failure. |
+| Prisma schema | Composite references bind plan to batch, scoped teacher sessions to `TeachingAssignment(id, teacherId, batchId)`, and attendance or submission to the same batch as enrollment. | Try a cross-batch insert for each relationship and expect failure. |
 | Prisma schema | Unique profile, one attendance or submission per enrollment and source, unique event and delivery keys. | Race identical requests using two connections. Verify one durable result. |
-| SQL migrations | Partial unique indexes for live guardian pairs, open student/batch selections and current batch/plan kinds. A PostgreSQL exclusion constraint prevents overlapping activated periods per student and batch. | Test parallel open rows, overlapping periods and adjacent periods. Review extension requirements before enabling any extension. |
-| SQL migrations | Check positive amounts and part numbers, valid time ranges, valid closure or cancellation, reviewer/completion pairing and evidence on present rows only. | Reject impossible states and reversed dates. |
+| SQL migrations | Partial unique indexes for live guardian pairs, open student/batch selections and current batch/plan kinds. GiST exclusion constraints prevent overlapping activated enrollment periods per student/batch and overlapping non-cancelled `ClassSession` windows per batch and per teacher (`[startsAt, endsAt)` allows back-to-back). Triggers block `Attendance`/`Submission` on pending (`startsAt IS NULL`) enrollments. | Test parallel open rows, overlapping and back-to-back periods, pending enrollment triggers, and cancelled session slot reuse. |
+| SQL migrations | Check positive amounts and part numbers, structured batch time/date/weekday bounds, `endsAt > startsAt`, paired `teacherId`/`teachingAssignmentId`, valid closure or cancellation, reviewer/completion pairing and evidence on present rows only. | Reject impossible states and reversed dates. |
 | Transaction or service | Enforce role validity, upload purpose, enrollment eligibility and plan totals across rows. Lock the plan when validating parts. Use scoped access checks on every read and write. | Inject failure before commit. Recheck totals, attendance, access, notices and audit records after rollback. |
 
 Use UUID identifiers, UTC instants and an institute time zone for local dates. Store money in whole paise and serialize large integer amounts as decimal strings. The draft uses restricted deletes. Define an approved redaction and purge process before collecting personal data. Lookup protection, staff identity provider, storage and communication providers remain open decisions.

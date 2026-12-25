@@ -41,15 +41,16 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 - [ ] Persist one profile per verified student and return only their own profile. Registration alone cannot grant guardian access.
 - [ ] Test retries, invalid fields, unauthenticated writes and attempts to read another profile.
 
-### Day 1 · [#4](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/4) Create and edit batches and expose the catalogue
+### Day 1 · [#4](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/4) Create and edit batches, expose the catalogue, and schedule sessions
 
 **Owner** Ayush Maurya / **Review with** Alok (@Alok-Pandey-Coder)
 
-§2 · Agree with Alok on catalogue fields for #7 and Yash on staff permissions in #5.
+§2 · Agree with Alok on structured catalogue fields (`medium`, `defaultStartTime`, `defaultEndTime`, `defaultWeekdays`, `endsOn`) for #7, Yash on staff/attendance boundaries in #5/#13, and Kishan on `SESSION_CANCELLED`/`SESSION_RESCHEDULED` outbox events in #10.
 
-- [ ] Validate name, class, timing, start date, total fee and one-time or installment plan options.
-- [ ] Implement authorized staff writes and minimal catalogue list and detail reads. Exclude private roster data.
-- [ ] Test invalid plans, unauthorized edits and updated details on a fresh read. Leave charging and activation deferred.
+- [ ] Validate name, class, medium (`HINDI`/`ENGLISH`), structured default start/end times, teaching weekdays, start/end dates, time zone, total fee and one-time or installment plan options.
+- [ ] Implement authorized admin batch writes, idempotency replay checking `grantId`, and minimal public catalogue reads requiring at least one active fee plan. Exclude private roster data.
+- [ ] Implement batch scheduling directly on `ClassSession` (monthly bulk generation with weekday & holiday exclusions, extra non-overlapping sessions, staff list, reschedule, soft cancel, and student `GET /me/sessions`) with PostgreSQL overlap exclusion, closed/attendance locks, and transactional outbox events.
+- [ ] Test invalid plans/schedules, concurrent bulk/overlap conflicts, teacher assignment scoping, student enrollment restrictions, revoked grants, rollback, and fresh reads. Leave charging and activation deferred.
 
 ### Day 1 · [#5](https://github.com/saketsing001/Ambition-Chemistry-Classes/issues/5) Verify identity and establish staff and student sessions
 
