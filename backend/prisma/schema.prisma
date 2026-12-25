@@ -72,6 +72,13 @@ enum Role {
   ADMIN
 }
 
+enum GuardianRelation {
+  FATHER
+  MOTHER
+  OTHER
+  UNSPECIFIED
+}
+
 enum Level {
   CLASS_11
   CLASS_12
@@ -109,6 +116,8 @@ model Account {
   announcements  Announcement[]
   auditEntries   AuditEntry[]
   id             String               @id @default(uuid()) @db.Uuid
+  name           String?
+  email          String?
   phoneLookup    String?              @unique
   phoneProtected Bytes?
   verifiedAt     DateTime?            @db.Timestamptz(3)
@@ -161,12 +170,15 @@ model AuthSession {
 model Student {
   updatedAt               DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
   guardianLinks           GuardianLink[]
-  selections              Selection[]
+  enrollments             Enrollment[]
   announcements           StudentTarget[]
   id                      String          @id @default(uuid()) @db.Uuid
   accountId               String          @unique @db.Uuid
-  name                    String
   fatherName              String
+  dateOfBirth             DateTime?       @db.Date
+  schoolName              String?
+  addressProtected        Bytes?
+  proposedGuardianName    String?
   level                   Level
   proposedGuardianContact Bytes?
   registeredAt            DateTime        @default(now()) @db.Timestamptz(3)
@@ -174,13 +186,14 @@ model Student {
 }
 
 model GuardianLink {
-  id         String    @id @default(uuid()) @db.Uuid
-  studentId  String    @db.Uuid
-  guardianId String    @db.Uuid
-  verifiedAt DateTime  @db.Timestamptz(3)
-  revokedAt  DateTime? @db.Timestamptz(3)
-  student    Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  guardian   Account   @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+  relation   GuardianRelation
+  id         String           @id @default(uuid()) @db.Uuid
+  studentId  String           @db.Uuid
+  guardianId String           @db.Uuid
+  verifiedAt DateTime         @db.Timestamptz(3)
+  revokedAt  DateTime?        @db.Timestamptz(3)
+  student    Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian   Account          @relation(fields: [guardianId], references: [id], onDelete: Restrict)
 
   @@index([guardianId, revokedAt])
   @@index([studentId, revokedAt])
@@ -192,7 +205,7 @@ model Batch {
   updatedAt     DateTime             @default(now()) @updatedAt @db.Timestamptz(3)
   staff         TeachingAssignment[]
   plans         FeePlan[]
-  selections    Selection[]
+  enrollments   Enrollment[]
   sessions      ClassSession[]
   materials     Material[]
   assignments   Assignment[]
@@ -222,15 +235,15 @@ model TeachingAssignment {
 }
 
 model FeePlan {
-  parts      PlanPart[]
-  selections Selection[]
-  id         String      @id @default(uuid()) @db.Uuid
-  batchId    String      @db.Uuid
-  kind       PlanKind
-  version    Int
-  totalPaise BigInt
-  retiredAt  DateTime?   @db.Timestamptz(3)
-  batch      Batch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  parts       PlanPart[]
+  enrollments Enrollment[]
+  id          String       @id @default(uuid()) @db.Uuid
+  batchId     String       @db.Uuid
+  kind        PlanKind
+  version     Int
+  totalPaise  BigInt
+  retiredAt   DateTime?    @db.Timestamptz(3)
+  batch       Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@unique([batchId, kind, version])
   @@unique([id, batchId])
@@ -246,36 +259,25 @@ model PlanPart {
   @@id([planId, sequence])
 }
 
-model Selection {
-  enrollment Enrollment?
-  id         String      @id @default(uuid()) @db.Uuid
-  studentId  String      @db.Uuid
-  batchId    String      @db.Uuid
-  planId     String?     @db.Uuid
-  selectedAt DateTime    @default(now()) @db.Timestamptz(3)
-  closedAt   DateTime?   @db.Timestamptz(3)
-  student    Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  batch      Batch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
-  plan       FeePlan?    @relation(fields: [planId, batchId], references: [id, batchId], onDelete: Restrict)
-
-  @@unique([id, studentId, batchId])
-  @@index([studentId, closedAt])
-  @@index([batchId, closedAt])
-}
-
+/// A null startsAt is a selection only. Membership requires a verified activation.
 model Enrollment {
   marks       Attendance[]
   submissions Submission[]
   id          String       @id @default(uuid()) @db.Uuid
-  selectionId String       @unique @db.Uuid
+  planId      String?      @db.Uuid
   studentId   String       @db.Uuid
   batchId     String       @db.Uuid
-  startsAt    DateTime     @db.Timestamptz(3)
+  selectedAt  DateTime     @default(now()) @db.Timestamptz(3)
+  closedAt    DateTime?    @db.Timestamptz(3)
+  startsAt    DateTime?    @db.Timestamptz(3)
   endsAt      DateTime?    @db.Timestamptz(3)
-  selection   Selection    @relation(fields: [selectionId, studentId, batchId], references: [id, studentId, batchId], onDelete: Restrict)
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  batch       Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  plan        FeePlan?     @relation(fields: [planId, batchId], references: [id, batchId], onDelete: Restrict)
 
-  @@unique([selectionId, studentId, batchId])
   @@unique([id, batchId])
+  @@index([studentId, closedAt])
+  @@index([batchId, closedAt])
   @@index([studentId, batchId, startsAt])
   @@index([batchId, endsAt, id])
 }

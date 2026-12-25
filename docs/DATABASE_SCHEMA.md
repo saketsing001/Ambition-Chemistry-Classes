@@ -1,6 +1,6 @@
 # Database proposal for team review
 
-**Draft 0.1 · Pending approval · PostgreSQL + Prisma**
+**P1 schema v3 · Policy decisions pending · PostgreSQL + Prisma**
 
 [Open the editable Priority 1 ER diagram in Eraser](https://app.eraser.io/workspace/p02mNIY10dofM7ITnTZf?origin=share). Use Canvas to trace relationships and Document for the composite keys and review notes. The diagrams below are available without Eraser access.
 
@@ -8,7 +8,16 @@ The [active schema](../backend/prisma/schema.prisma) and [SQL constraints](../ba
 
 The most important distinction is **registered → selected → enrolled**. If a student registers and picks a batch, Ayush's directory should find the student, Alok's profile should resume the selection, and Yash's membership check should still deny Kishan's private files. The roster count must stay unchanged.
 
-See [what each table stores](#what-each-table-stores) for a guide to the 25 Priority 1 tables and six demo tables.
+See [what each table stores](#what-each-table-stores) for a guide to the 24 Priority 1 tables and six demo tables.
+
+## Upgrading to v3
+
+The [v3 migration](../backend/prisma/migrations/202612250003_p1_v3/migration.sql) verifies name and choice transfers in one transaction before removing the old fields and table. Existing memberships keep their enrollment IDs, including attendance and submission references. A choice without a membership keeps its selection ID. For an activated choice the former selection ID is retired. Check any external references to those IDs before upgrading a populated environment.
+
+- Store a student's display name on Account in the same transaction as registration. Name and email are optional at account creation. Only collect optional student details when needed. Keep addresses and proposed contacts protected.
+- The diagram leaves GuardianRelation values unspecified. This implementation uses FATHER, MOTHER, OTHER and UNSPECIFIED. Old links receive UNSPECIFIED. New links require an explicit value.
+- Pending choices have null startsAt and closedAt. A choice closed without a start is withdrawn. Only one pending choice is allowed per student and batch. The selections API continues to use the pending row ID.
+- Membership at time t requires startsAt <= t and either no endsAt or t < endsAt. The closedAt field tracks the choice, while endsAt ends membership. Never authorize from the existence of a row alone. Database triggers reject attendance and submissions for unactivated choices. Services must still check the relevant time window, ownership and batch.
 
 ## Decisions for the team
 
@@ -35,12 +44,12 @@ The table names match the [active Prisma models](../backend/prisma/schema.prisma
 
 | Table | What one row represents |
 | --- | --- |
-| `Account` | A person's login identity, shared across roles, with phone verification and account status. |
+| `Account` | Shared identity, optional name and email, phone verification and account status. |
 | `RoleGrant` | One period during which an account holds a role. Granting the same role again after revocation creates a new grant ID. |
 | `Challenge` | One OTP challenge, including its verifier, attempt count, expiry, use and invalidation. Verification can begin before an account exists. |
 | `AuthSession` | A login tied to a specific role grant, with a token digest, expiry and revocation time. |
-| `Student` | The registration and academic profile for one account. A proposed guardian contact does not grant access. |
-| `GuardianLink` | A verified link between a guardian account and one student. Siblings need separate links, each independently revocable. |
+| `Student` | Registration and academic details, optional birth date, school, protected address and proposed guardian name for one account. A proposed guardian contact does not grant access. |
+| `GuardianLink` | A verified link and relationship type between a guardian account and one student. Siblings need separate links, each independently revocable. |
 
 ### Batches and enrollment
 
@@ -50,8 +59,7 @@ The table names match the [active Prisma models](../backend/prisma/schema.prisma
 | `TeachingAssignment` | One period of a teacher's assignment to a batch. A new assignment has its own ID so earlier assignments remain traceable. |
 | `FeePlan` | A version of a batch's one-time or installment pricing, with the total in paise. |
 | `PlanPart` | One scheduled amount and due date within a fee plan. It does not establish that anyone paid. |
-| `Selection` | A student's saved batch choice and optional fee plan. The student can resume registration without joining the roster. |
-| `Enrollment` | The membership period for a confirmed selection. Use active enrollments for roster counts and batch access. |
+| `Enrollment` | A saved choice with an optional plan and, after activation, a membership period. Use active enrollments for roster counts and batch access. |
 
 ### Attendance and coursework
 
@@ -98,7 +106,7 @@ The [local seed workflow](DATABASE.md) populates these six isolated tables. Use 
 
 ## How to read the diagrams
 
-GitHub renders these Mermaid ER diagrams in Markdown preview. `||` means exactly one, `o|` zero or one, and `o{` zero or many. Diagrams show the main joins. The Prisma draft includes secondary references such as authors and reviewers.
+GitHub renders these Mermaid ER diagrams in Markdown preview. `||` means exactly one, `o|` zero or one, and `o{` zero or many. Diagrams show the main joins. The Prisma schema includes secondary references such as authors and reviewers.
 
 ### Identity, catalogue and enrollment
 
@@ -118,12 +126,11 @@ erDiagram
   Student ||--o{ GuardianLink : linked
   Account ||--o{ TeachingAssignment : teacher
   Batch ||--o{ TeachingAssignment : assigned
-  Student ||--o{ Selection : chooses
-  Batch ||--o{ Selection : selected
+  Student ||--o{ Enrollment : chooses
+  Batch ||--o{ Enrollment : selected
   Batch ||--o{ FeePlan : versions
   FeePlan ||--o{ PlanPart : schedules
-  FeePlan o|--o{ Selection : quotes
-  Selection ||--o| Enrollment : activates
+  FeePlan o|--o{ Enrollment : quotes
 ```
 
 | Feature and issue | Read and write rules |
@@ -132,7 +139,7 @@ erDiagram
 | §11 · #9 | Check current grant, active link and target student on every read. Revocation ends access immediately, including cached sessions and deep links. Guardians cannot change links or academic records. |
 | §2 · #4 | Archive batches instead of deleting history. Store the advertised timing separately from actual class sessions. Keep one current version per offered plan kind. Freeze accepted terms. |
 | §6 · #8 | Build directory rows from Student, not Enrollment. Join only authorized selections and enrollments. An assigned teacher sees the relevant roster, never another batch through a shared student. |
-| §§1–2 · #7, #9 | Only a verified payment or audited manual payment may activate a selection. A closed selection without an enrollment is withdrawn. Use isolated synthetic memberships for P1 tests. No production activation route is proposed in P1. |
+| §§1–2 · #7, #9 | Only a verified payment or audited manual payment may activate a selection. A closed choice without a start date is withdrawn. Use isolated synthetic memberships for P1 tests. No production activation route is proposed in P1. |
 
 ### Attendance, learning and progress
 
@@ -183,10 +190,10 @@ erDiagram
 
 | Layer | Safeguard | Verification before merge |
 | --- | --- | --- |
-| Prisma draft | Composite references bind plan to batch, enrollment to selection, and attendance or submission to the same batch as enrollment. | Try a cross-batch insert for each relationship and expect failure. |
-| Prisma draft | Unique profile, one enrollment per selection, one attendance or submission per enrollment and source, unique event and delivery keys. | Race identical requests using two connections. Verify one durable result. |
-| Additional SQL required | Partial unique indexes for live guardian pairs, open student/batch selections and current batch/plan kinds. Prevent overlapping enrollment periods for a student and batch using a PostgreSQL exclusion constraint or serialized writes with a locked parent. | Test parallel open rows, overlapping periods and adjacent periods. Review extension requirements before enabling any extension. |
-| Additional SQL required | Check positive amounts and part numbers, valid time ranges, valid closure or cancellation, reviewer/completion pairing and evidence on present rows only. | Reject impossible states and reversed dates. |
+| Prisma schema | Composite references bind plan to batch and attendance or submission to the same batch as enrollment. | Try a cross-batch insert for each relationship and expect failure. |
+| Prisma schema | Unique profile, one attendance or submission per enrollment and source, unique event and delivery keys. | Race identical requests using two connections. Verify one durable result. |
+| SQL migrations | Partial unique indexes for live guardian pairs, open student/batch selections and current batch/plan kinds. A PostgreSQL exclusion constraint prevents overlapping activated periods per student and batch. | Test parallel open rows, overlapping periods and adjacent periods. Review extension requirements before enabling any extension. |
+| SQL migrations | Check positive amounts and part numbers, valid time ranges, valid closure or cancellation, reviewer/completion pairing and evidence on present rows only. | Reject impossible states and reversed dates. |
 | Transaction or service | Enforce role validity, upload purpose, enrollment eligibility and plan totals across rows. Lock the plan when validating parts. Use scoped access checks on every read and write. | Inject failure before commit. Recheck totals, attendance, access, notices and audit records after rollback. |
 
 Use UUID identifiers, UTC instants and an institute time zone for local dates. Store money in whole paise and serialize large integer amounts as decimal strings. The draft uses restricted deletes. Define an approved redaction and purge process before collecting personal data. Lookup protection, staff identity provider, storage and communication providers remain open decisions.
@@ -197,7 +204,7 @@ These are conceptual connections only. The P1 draft deliberately omits these tab
 
 ```mermaid
 erDiagram
-  Selection ||--o{ Invoice : owes
+  Enrollment ||--o{ Invoice : owes
   Invoice ||--|{ Installment : schedules
   Payment ||--o{ Allocation : applies
   Installment ||--o{ Allocation : settles
