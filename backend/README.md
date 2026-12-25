@@ -63,3 +63,22 @@ Sign-in is disabled without an explicit provider. For a compatible gateway confi
 [OpenAPI examples](contracts/openapi.json) define the shared development responses. Run the [root checks](../README.md) before changing them. This catalogue is synthetic. Only public sample data belongs here.
 
 Keep modules under `src/modules/`. Yash owns identity, membership and attendance. Ayush owns batches, directory and progress. Kishan owns materials, assignments and notifications. Keep database models and secrets inside the backend. Add business routes only with server-side checks and denial tests.
+
+### Registration and access verification (#11)
+
+Run `pnpm --filter api test:identity` from the workspace root after local PostgreSQL and Prisma setup. The suite uses a disposable database, fictional accounts and the local OTP provider. It requires port 14001. See [registration #26](https://github.com/saketsing001/Ambition-Chemistry-Classes/pull/26), [selection #28](https://github.com/saketsing001/Ambition-Chemistry-Classes/pull/28) and the [OpenAPI request examples](contracts/openapi.json).
+
+| Check | Result on 26 Dec 2026 |
+| --- | --- |
+| Verified registration, catalogue selection, logout and fresh OTP login | Passed. Registration and selection each replayed with HTTP 200 and the original IDs. |
+| Persisted state after retries | One profile, one open pending selection, zero guardian links. One registration key and two selection keys including an expired key. The batch retained one active member, seeded separately. |
+| Session visibility | Pending student saw an empty list and a filtered 404. The enrolled student saw the lesson. |
+| Published material | Branch run passed 24 with three skips (#6, #8, #9). An isolated build with [PR #24](https://github.com/saketsing001/Ambition-Chemistry-Classes/pull/24) FilesModule at 2827a6a registered alongside the other modules passed 25 with two skips (#8, #9). The enrolled student received the uploaded bytes (200). The pending student received 404. |
+| #8 directory and roster | Open. Confirm staff can find the pending student and the roster API excludes that student from rows and totals. Current counts come from PostgreSQL. |
+| #9 guardian access | Open. Use separate linked and unrelated guardian sessions, revoke the link and repeat the read with the same session. |
+
+The same authenticated student receives 404, 200 and 404 for the protected schedule and, with #24, the file as a synthetic membership starts and ends. The active count changes from one to two and back to one. The original pending choice resumes after expiry.
+
+The #8 and #9 tests use local OTP sessions and probe the proposed routes. An undocumented 404 from the initial authorized probe skips that check. Confirm list envelopes, student IDs, pagination and roster totals against the published contracts when available. A skip leaves the check open.
+
+The file test runs automatically when the files module source is present. It uses temporary private storage, a verified teacher upload and a database fixture for publication. Rerun after integration before closing #11.
