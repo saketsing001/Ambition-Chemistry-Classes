@@ -175,16 +175,18 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
     await require('./registration-http.cjs')(t, { base, db, login, loginGuardian, post, session })
   })
   await t.test('pending batch selections', async t => {
-    const loginTeacher = async () => {
-      const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(62)).digest('hex')
-      const teacher = await db.account.create({ data: {
-        phoneLookup, verifiedAt: new Date(), grants: { create: { role: 'TEACHER' } },
+    const loginGranted = async (n, role) => {
+      const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(n)).digest('hex')
+      const { id } = await db.account.create({ data: {
+        phoneLookup, verifiedAt: new Date(), grants: { create: { role } },
       } })
-      const response = await verify(await challenge(62, 'TEACHER'))
+      const response = await verify(await challenge(n, role))
       assert.equal(response.status, 200)
-      return { id: teacher.id, cookie: response.headers.get('set-cookie').split(';')[0] }
+      const headers = role === 'GUARDIAN' ? bearer((await response.json()).token)
+        : { cookie: response.headers.get('set-cookie').split(';')[0] }
+      return { id, headers }
     }
-    await require('./selections-http.cjs')(t, { base, db, login, post, loginTeacher, withFiles })
+    await require('./selections-http.cjs')(t, { base, db, login, post, loginGranted, withFiles })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'
