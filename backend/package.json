@@ -7,6 +7,8 @@
     "typecheck": "tsc --noEmit",
     "test": "pnpm build && node --test test/health.test.cjs",
     "test:identity": "pnpm build && node --env-file=.env --test test/identity.test.cjs",
+    "test:files:unit": "pnpm build && node --test test/files-unit.test.cjs",
+    "test:files": "pnpm build && node --env-file=.env --test test/files.test.cjs",
     "auth:local": "node --env-file=.env prisma/local-auth.cjs",
     "db:check": "prisma validate && prisma generate",
     "db:migrate": "node --env-file-if-exists=.env prisma/local.cjs && prisma migrate deploy",

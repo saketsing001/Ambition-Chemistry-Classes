@@ -16,6 +16,10 @@ Import `IdentityModule` and use `@UseGuards(AuthGuard)` with `@Roles(...)` and `
 
 Run `pnpm --filter api test:identity` with local PostgreSQL running. It creates and removes a dedicated random test database and uses loopback port 14001. The SMS test mocks delivery.
 
+## Private file storage
+
+Use the [Issue #6 files handoff](../docs/ISSUE_6_FILES_HANDOFF.md) for route contracts, access rules and pending D6 decisions. File storage defaults to `disabled` (returns `503`). For local development/testing, set `FILE_STORAGE_PROVIDER=local` and an absolute `LOCAL_STORAGE_DIR` outside web/build directories. Run `pnpm --filter api test:files:unit` without a database, or `pnpm --filter api test:files` against local PostgreSQL.
+
 ## SMS integration
 
 Sign-in is disabled without an explicit provider. For a compatible gateway configure `OTP_PROVIDER=sms`, `SMS_GATEWAY_URL`, `SMS_API_KEY` and a private 32-byte hex `AUTH_SECRET`. The HTTPS adapter sends bearer-authenticated JSON with `phone`, `code`, `id` and `expiresAt`. It expects a successful HTTP status on acceptance. Confirm the chosen gateway contract and test real delivery before rollout. Local and SMS identities have separate lookup namespaces.

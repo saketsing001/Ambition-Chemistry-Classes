@@ -1,6 +1,6 @@
 # Proposed API contracts
 
-Health and the four #5 identity operations are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). The catalogue remains an example. Other operations below are proposals.
+Health, the four #5 identity operations and the two #6 private file operations are implemented. See [OpenAPI](../backend/contracts/openapi.json), [local authentication](../backend/README.md) and the [Issue #6 handoff](ISSUE_6_FILES_HANDOFF.md). Production storage vendor, limits and retention remain pending D6 approval. The catalogue remains an example. Other operations below are proposals.
 
 ## Common conventions
 
