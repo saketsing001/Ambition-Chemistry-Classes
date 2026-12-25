@@ -15,10 +15,8 @@ There are exactly **two interfaces**:
 
 ## Current repository state
 
-- This repo is in the **planning and documentation phase**.
-- There is **no application code, package manifest, build system, or test suite yet**.
-- The **technology stack is undecided** (mobile app, admin dashboard, backend, database, payment gateway, push/SMS/OTP provider, file storage, and location APIs are all TBD in [README.md](../README.md)).
-- The folder tree in [README.md](../README.md) (`mobile-app/`, `admin-dashboard/`, `backend/`) is a **proposal**, not existing code. Always verify what exists before running commands or referencing paths.
+- The pnpm TypeScript workspace contains backend/ (NestJS on Node.js, Prisma for PostgreSQL), frontend/mobile/ (Expo and React Native) and frontend/dashboard/ (Next.js). Run pnpm check from the root.
+- Only connectivity is implemented. Domain tables, auth, payments, storage and notification providers remain open. See [architecture](../docs/ARCHITECTURE.md).
 - Do **not** scaffold frameworks, pick vendors, or commit stack-specific configuration unless the user explicitly asks you to.
 
 ## Actors and boundaries

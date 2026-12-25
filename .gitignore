@@ -68,3 +68,7 @@ Thumbs.db
 
 # Local reference documents kept out of Git
 docs/Ambition_Chemistry_Classes_Feature_List.pdf
+
+# Generated database client and Next.js references
+/backend/src/generated/prisma/
+/frontend/dashboard/next-env.d.ts

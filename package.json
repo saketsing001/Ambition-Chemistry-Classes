@@ -1,0 +1,21 @@
+{
+  "name": "ambition-chemistry",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24.13 <25"
+  },
+  "scripts": {
+    "api": "pnpm --filter api dev",
+    "dashboard": "pnpm --filter dashboard dev",
+    "mobile": "pnpm --filter mobile dev",
+    "check": "pnpm --filter api db:check && pnpm -r typecheck && pnpm --filter api test",
+    "build": "pnpm --filter api build && pnpm --filter dashboard build",
+    "db:init": "node backend/prisma/init.cjs",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:seed": "pnpm --filter api db:seed",
+    "db:stop": "docker compose stop postgres",
+    "db:setup": "pnpm db:init && pnpm db:up && pnpm db:migrate && pnpm db:seed"
+  }
+}

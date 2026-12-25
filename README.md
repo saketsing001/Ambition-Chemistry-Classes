@@ -16,7 +16,9 @@ Guardians can access their linked student's information through the same Student
 
 The [complete feature list](docs/FEATURES.md) preserves the original Hinglish requirements, including notification recipients and the responsibilities of each interface. The English overview follows below.
 
-### 1. Student Registration & Authentication
+### Priority 1 · First eight features
+
+#### 1. Student Registration & Authentication
 - Student self-registration.
 - Mobile number OTP verification.
 - Student profile management.
@@ -25,39 +27,14 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 - Browse available batches and their details.
 - Select a batch and enroll after successful payment.
 
-### 2. Batch Management
+#### 2. Batch Management
 - Create, update, and manage batches.
 - Configure batch name, class, timing, starting date, and fees.
 - Configure one-time and installment payment plans.
 - View batch-wise enrolled students.
 - Track student enrollment counts.
 
-### 3. Fee & Payment Management
-- Online UPI/payment gateway integration.
-- One-time and installment payment options.
-- Automatic payment receipts.
-- Complete payment history.
-- Track total fees, paid fees, and remaining fees.
-- Display upcoming installment amounts and due dates.
-- Admin manual payment entry and updates.
-
-### 4. Automated Installment Reminder System
-- Automatic reminders before installment due dates and on due dates (student and guardian).
-- Overdue payment alerts after due dates (student, guardian, and admin).
-- Separate pending and overdue student lists.
-- Admin follow-up and contact status tracking.
-
-### 5. Admin Financial Dashboard
-- Total registered students.
-- Total expected fees and collected fees.
-- Remaining fee collection.
-- Today's and monthly collections.
-- Total overdue amount.
-- Upcoming installments.
-- One-time, installment, and fully paid student counts.
-- Batch-wise fee collection reports.
-
-### 6. Student Management
+#### 6. Student Management
 - Complete registered student directory.
 - Individual student profiles.
 - Batch and enrollment information.
@@ -67,50 +44,7 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 - Test performance and assignment submissions.
 - Complete student progress reports.
 
-### 7. GPS-Based Attendance Management
-- Students mark attendance through the mobile app.
-- Live selfie/photo capture.
-- GPS location capture.
-- Location verification against the coaching institute's predefined location and permitted radius.
-- Automatic date and time recording.
-- Daily present/absent records.
-- Student-wise attendance history.
-- Absence notifications to students, guardians, and administrators.
-
-### 8. Assignment & Study Material Management
-- Teachers upload PDF notes and study materials.
-- Upload assignments and homework.
-- Set assignment deadlines.
-- Students download learning materials.
-- Online homework submission.
-- Submission status tracking:
-  - Pending
-  - Submitted
-  - Completed
-
-### 9. Online Test Management
-- Teachers create and publish online tests.
-- MCQ-based examinations.
-- Test duration configuration.
-- Start and end date configuration.
-- Chapter-wise and batch-wise tests.
-- Students attempt tests through the application.
-- Automatic MCQ evaluation.
-- Teacher evaluation of subjective answers.
-- Publish test marks and results.
-
-### 10. Student Progress Tracking
-- Total, attempted, and missed tests.
-- Total marks and average score.
-- Highest test score.
-- Previous test results.
-- Attendance percentage.
-- Assignment completion status.
-- Chapter-wise performance.
-- Overall academic progress.
-- Individual student performance reports.
-
-### 11. Guardian Access
+#### 11. Guardian Access
 - Guardian mobile number linked to the student's account.
 - Guardian login through the same Student App.
 - View linked student's fee details.
@@ -122,7 +56,7 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 **Note:** No separate Guardian Portal will be developed.
 
-### 12. Notification Management
+#### 12. Notification Management
 - New assignment and test notifications.
 - Published result notifications.
 - Upcoming installment reminders (student and guardian).
@@ -131,7 +65,77 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 - Student absence notifications (student, guardian, and admin).
 - Admin announcements for selected students or batches.
 
-### 13. Admin Reports & Analytics
+#### 7. GPS-Based Attendance Management
+- Students mark attendance through the mobile app.
+- Live selfie/photo capture.
+- GPS location capture.
+- Location verification against the coaching institute's predefined location and permitted radius.
+- Automatic date and time recording.
+- Daily present/absent records.
+- Student-wise attendance history.
+- Absence notifications to students, guardians, and administrators.
+
+#### 8. Assignment & Study Material Management
+- Teachers upload PDF notes and study materials.
+- Upload assignments and homework.
+- Set assignment deadlines.
+- Students download learning materials.
+- Online homework submission.
+- Submission status tracking:
+  - Pending
+  - Submitted
+  - Completed
+
+#### 10. Student Progress Tracking
+- Total, attempted, and missed tests.
+- Total marks and average score.
+- Highest test score.
+- Previous test results.
+- Attendance percentage.
+- Assignment completion status.
+- Chapter-wise performance.
+- Overall academic progress.
+- Individual student performance reports.
+
+### Later · Remaining five features
+
+#### 3. Fee & Payment Management
+- Online UPI/payment gateway integration.
+- One-time and installment payment options.
+- Automatic payment receipts.
+- Complete payment history.
+- Track total fees, paid fees, and remaining fees.
+- Display upcoming installment amounts and due dates.
+- Admin manual payment entry and updates.
+
+#### 4. Automated Installment Reminder System
+- Automatic reminders before installment due dates and on due dates (student and guardian).
+- Overdue payment alerts after due dates (student, guardian, and admin).
+- Separate pending and overdue student lists.
+- Admin follow-up and contact status tracking.
+
+#### 5. Admin Financial Dashboard
+- Total registered students.
+- Total expected fees and collected fees.
+- Remaining fee collection.
+- Today's and monthly collections.
+- Total overdue amount.
+- Upcoming installments.
+- One-time, installment, and fully paid student counts.
+- Batch-wise fee collection reports.
+
+#### 9. Online Test Management
+- Teachers create and publish online tests.
+- MCQ-based examinations.
+- Test duration configuration.
+- Start and end date configuration.
+- Chapter-wise and batch-wise tests.
+- Students attempt tests through the application.
+- Automatic MCQ evaluation.
+- Teacher evaluation of subjective answers.
+- Publish test marks and results.
+
+#### 13. Admin Reports & Analytics
 - Total student reports.
 - Batch-wise student reports.
 - Monthly fee collection reports.
@@ -144,7 +148,16 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 ## Repository setup
 
-This repository currently contains planning documents. There are no application dependencies, build commands or test suites yet.
+The workspace contains a NestJS health endpoint, a Next.js dashboard starter and an Expo mobile starter. Both clients check API reachability. Product features are planned.
+
+Use Node.js 24.13+ within the 24.x line and pnpm 10.34.10. If pnpm is unavailable, substitute `npx --yes pnpm@10.34.10` for `pnpm` in the commands below.
+
+1. Run `pnpm install --frozen-lockfile` from the root.
+2. Run `pnpm check` to validate Prisma, generate its client, type-check all three projects and run the API smoke test. Use `pnpm build` for the API and dashboard builds.
+3. Run `pnpm api`, `pnpm dashboard` and `pnpm mobile` in separate terminals. Check [API health](http://127.0.0.1:4000/v1/health) and [dashboard](http://localhost:3000). For a physical phone, set EXPO_PUBLIC_API_URL in frontend/mobile/.env to a reachable development URL ending in /v1. Android emulators typically use 10.0.2.2 for the host.
+4. With Docker running, use `pnpm db:setup` to create local configuration, start PostgreSQL, apply migrations and seed fictional records. See [database setup](docs/DATABASE.md) for verification, existing installations and daily commands. API health works independently of PostgreSQL.
+
+See [backend](backend/README.md) and [frontend](frontend/README.md) for configuration and ownership.
 
 - Read the [feature specification](docs/FEATURES.md) before changing product scope.
 - Follow [AGENTS.md](AGENTS.md) for agent-assisted work.
@@ -187,10 +200,10 @@ Read the [architecture and tech stack guide](docs/ARCHITECTURE.md) for tool choi
 
 The student and guardian app will share a TypeScript codebase across Android and iOS. Expo provides camera and location modules for attendance and a hosted iOS build option for development from Windows. Use development builds to test native integrations on both platforms. Verify the selected payment SDK's checkout and return flow on physical devices before committing to a gateway.
 
-- **Mobile Application:** React Native with Expo and TypeScript (Android and iOS, planned)
-- **Admin Dashboard:** Next.js with TypeScript (proposed)
-- **Backend:** NestJS on Node.js (proposed)
-- **Database:** PostgreSQL with Prisma (proposed)
+- **Mobile Application:** React Native with Expo and TypeScript (Android and iOS)
+- **Admin Dashboard:** Next.js with TypeScript
+- **Backend:** NestJS on Node.js
+- **Database:** PostgreSQL with Prisma
 - **Authentication:** Mobile OTP / JWT
 - **Payment Gateway:** [To be decided]
 - **Notifications:** [To be decided]
@@ -199,25 +212,13 @@ The student and guardian app will share a TypeScript codebase across Android and
 
 ## 📂 Project Structure
 
-The four project skills are available under `.agents/skills/`. The application directories below are proposed. Only create shared packages when multiple applications use them.
+The two clients share a single API. See [architecture](docs/ARCHITECTURE.md) for module boundaries.
 
-```text
-ambition-chemistry-classes/
-├── .agents/skills/
-│   ├── ambition-mobile/
-│   ├── ambition-dashboard/
-│   ├── ambition-backend/
-│   └── ambition-load-testing/
-├── apps/
-│   ├── mobile/             # Expo student and guardian app
-│   ├── dashboard/          # Admin and teacher web app
-│   └── api/                # Domain modules and background jobs
-├── packages/
-│   └── contracts/          # Shared API types and validation
-├── tests/
-│   └── load/               # Synthetic capacity scenarios
-└── docs/
-```
+- **frontend/mobile/** — student and linked guardian app
+- **frontend/dashboard/** — admin and teacher dashboard
+- **backend/** — shared API and business rules
+- **docs/** — specifications, designs and delivery plan
+- **.agents/skills/** — project-specific guidance
 
 | Project skill | Use for |
 |---|---|
@@ -226,30 +227,9 @@ ambition-chemistry-classes/
 | [ambition-backend](.agents/skills/ambition-backend/SKILL.md) | API contracts, concurrent writes, payment retries and notification jobs |
 | [ambition-load-testing](.agents/skills/ambition-load-testing/SKILL.md) | Peak workloads, recovery scenarios and data reconciliation |
 
-The proposed TypeScript stack pairs Next.js for the dashboard with NestJS and PostgreSQL for the API. These choices remain open until confirmed.
-
 ## 🗺️ Development Roadmap
 
-Start with the [client demo and MVP roadmap](docs/MVP_ROADMAP.md). It targets a December 28 preview and a December 31, 2026 client demo of the student test and teacher publication workflow. The checklist below covers the full product.
-
-- [ ] Project setup and architecture.
-- [ ] Database design and backend API development.
-- [ ] Student registration and authentication.
-- [ ] Admin and teacher authentication.
-- [ ] Batch management.
-- [ ] Student enrollment.
-- [ ] Fee and payment integration.
-- [ ] Installment reminder automation.
-- [ ] Admin financial dashboard.
-- [ ] Student management.
-- [ ] GPS-based attendance.
-- [ ] Assignment and study material management.
-- [ ] Online test system.
-- [ ] Student progress tracking.
-- [ ] Guardian access.
-- [ ] Notification system.
-- [ ] Reports and analytics.
-- [ ] Security testing and deployment.
+Start with the [Priority 1 build order](docs/PRIORITY_1_ROADMAP.md) and [four-developer handoff](docs/DEVELOPER_HANDOFF.md). Build registration and batches together, then student and guardian access. Connect attendance and assignments to notifications and progress. Payment and exam integrations follow separately. See the [full ordered feature list](docs/FEATURES.md) for all thirteen areas.
 
 ## 🎯 Project Goal
 
@@ -260,4 +240,3 @@ To build a complete digital coaching management ecosystem that reduces administr
 **Project:** Ambition Chemistry Classes  
 **Category:** Education Technology / Coaching Management System  
 **Status:** Under Development
-

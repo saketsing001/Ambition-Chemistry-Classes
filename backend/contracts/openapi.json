@@ -1,0 +1,101 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ambition Chemistry Classes",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Process responds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/batches": {
+      "get": {
+        "operationId": "listAvailableBatches",
+        "description": "Development catalogue example. No enrollment or student data.",
+        "responses": {
+          "200": {
+            "description": "Available batches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "classLevel"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "classLevel": {
+                        "type": "string",
+                        "enum": [
+                          "11th",
+                          "12th",
+                          "Dropper"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": [
+                  {
+                    "id": "sample-a",
+                    "name": "Chemistry A",
+                    "classLevel": "11th"
+                  },
+                  {
+                    "id": "sample-b",
+                    "name": "Chemistry B",
+                    "classLevel": "12th"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

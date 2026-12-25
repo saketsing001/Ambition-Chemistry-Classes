@@ -1,8 +1,17 @@
 # Ambition Chemistry Classes — architecture and tech stack
 
-**First milestone** — A student submits five MCQs on Android or iOS. A teacher publishes the score from the web dashboard. The student reopens the same attempt and sees the published result. Use this journey to test the whole system before adding payments or attendance.
+**First milestone** — Follow the [Priority 1 roadmap](PRIORITY_1_ROADMAP.md). Register a student, select an admin-created batch and show the pending student on the dashboard. Keep enrolled access separate.
 
-**Decision status** — React Native, Expo and TypeScript are selected for mobile. The dashboard, server, database and supporting libraries below are recommendations for team review before scaffolding. This repository currently contains planning documents. All paths, endpoints and examples below describe the proposed implementation.
+**Decision status** — The pnpm workspace uses TypeScript, Expo with React Native, Next.js, NestJS on Node.js and Prisma for PostgreSQL. The health endpoint and client connectivity checks are implemented. Domain modules and contracts beyond health are planned. Supporting tools listed below are suggestions unless present in the manifests.
+
+## Architecture review
+
+Keep one modular API for four developers. Two clients need the same enrollment, link and batch decisions. Splitting those rules across services would add synchronization work to every feature. Keep controllers thin, call the owning module for writes and let progress read counts without modifying attendance or submissions.
+
+- **backend/** owns persistence, authorization and the [HTTP contract](../backend/contracts/openapi.json). Only GET /v1/health runs today. The batches example is for component development.
+- **frontend/mobile/** and **frontend/dashboard/** consume the same versioned API. Public configuration contains addresses only. Keep Prisma and credentials out of client bundles.
+- Add workers when notification retries require them. Save the delivery intent alongside the domain change. Deduplicate by event and recipient. Avoid adding a second database or distributed services until measurements justify the complexity.
+
 
 ## 1. How the system fits together
 
@@ -12,44 +21,45 @@ flowchart TD
     W["Next.js dashboard · Teacher or admin"] -->|HTTPS /v1| API
     subgraph API["NestJS API · one deployable application"]
         A["Session and permission checks"] --> B["Enrollment and batch access"]
-        B --> C["Tests and attempts"]
-        C --> D["Grading and result publication"]
+        B --> C["Attendance"]
+        B --> D["Assignments and materials"]
+        C --> E["Progress and notifications"]
+        D --> E
     end
     B --> DB[("PostgreSQL")]
     C --> DB
     D --> DB
 ```
 
-Start with a **modular monolith**. One backend handles both interfaces. Each module owns its rules and writes. Keeping submission and grading in one application lets the team commit a five-question result in one database transaction. The dashboard calls the same API as mobile. Keep database access and scoring out of the clients.
+Start with a **modular monolith**. One backend handles both interfaces. Each module owns its rules and writes. Use shared membership checks for attendance and coursework. The dashboard calls the same API as mobile. Keep database access and scoring out of the clients.
 
 ## 2. What to use and why
 
-| Area | Recommended tools | Implementation decision |
+| Area | Stack and proposed additions | Implementation decision |
 |---|---|---|
 | Workspace | TypeScript, pnpm workspaces | Keep the apps in one repository with a shared lockfile. Pin compatible runtime and package manager versions when scaffolding. |
-| Student and guardian app | React Native, Expo, Expo Router | Share Android and iOS screens. Keep route files thin and put exam behavior in feature modules. Test device integrations in development builds. |
-| Staff dashboard | Next.js, React, TypeScript | Build browser-based batch lists, review and publication screens. Keep staff UI separate from the mobile bundle. |
-| Client data | TanStack Query and local React state | Cache API reads by account, role and resource. Use component state for the selected option and navigation. Refresh the result after publication or when the app resumes. |
+| Student and guardian app | React Native, Expo, Expo Router | Share Android and iOS screens. Keep route files thin and put business behavior in feature modules. Test device integrations in development builds. |
+| Staff dashboard | Next.js, React, TypeScript | Build browser-based batch lists, rosters and attendance screens. Keep staff UI separate from the mobile bundle. |
+| Client data | TanStack Query and local React state | Cache API reads by account, role and resource. Use component state for forms and navigation. Refresh records after writes or when the app resumes. |
 | API | Node.js, NestJS, REST, OpenAPI | Use controllers for request validation and response mapping, services for rules and transactions, and a published contract so both clients can develop in parallel. |
 | Persistence | PostgreSQL, Prisma | Use migrations, unique constraints and transactions to protect attempts, scores and later fee records. Keep persistence models internal to the API. |
 | Verification | Jest, Supertest, Playwright, physical phones | Unit-test scoring, exercise API permissions with a test database, automate the browser workflow and verify mobile restarts on both platforms. |
 
-Start with server-persisted answers. Show pending changes separately from acknowledged saves. Decide on protected local draft storage before promising offline recovery. Introduce Redis, queue workers or additional API instances only when measured traffic or background delivery warrants them. See the [capacity plan](CAPACITY.md).
+Use server-confirmed state for check-ins and homework. Show pending uploads separately. Introduce Redis, queue workers or additional API instances only when measured traffic or background delivery warrants them. See the [capacity plan](CAPACITY.md).
 
-## 3. Where each teammate works
+## 3. First integration checklist
 
-| Owner | Proposed paths | First deliverable |
-|---|---|---|
-| Alok | `apps/mobile/app/`, `apps/mobile/src/features/exams/` | Test list, instructions, timer, saved answers, submission and published result |
-| Yash | `apps/api/src/modules/identity/`, `batches/`, `attempts/`, `apps/api/prisma/`, `packages/contracts/` | Verified sessions, enrolled batch fixture, attempt API, migrations and shared response types |
-| Ayush Maurya | `apps/dashboard/`, `apps/api/src/modules/grading/`, `apps/api/src/modules/results/` | Staff review, server scoring, publication and access tests |
-| Kishan | `tests/fixtures/` and demo review notes | Draft five synthetic questions, check labels and verify the expected 4/5 walkthrough |
+Use the [developer handoff](DEVELOPER_HANDOFF.md) for module owners and the [security rules](../.agents/SECURITY.md) for access checks.
 
-Yash coordinates API contract changes with both client owners. Generate shared TypeScript request and response types from the API's OpenAPI document once both clients consume it. Keep server-only scoring fixtures, answer keys and database models out of the shared package. Ayush checks the key before Yash seeds the isolated demo database.
+- [ ] Alok documents setup and connects a physical phone and browser to the same development API.
+- [ ] Yash Gupta provides verified sessions and isolated synthetic records for pending, enrolled, linked and denied scenarios.
+- [ ] Ayush Maurya creates a batch on the dashboard. Alok selects it on mobile. Verify the registered directory changes and the enrolled count stays fixed.
+- [ ] Kishan verifies that a pending student cannot fetch private batch files or receive enrolled-only notices.
+- [ ] Run available type checks, unit and API tests and client builds. Record device coverage and any unverified cases.
 
-Follow the [design guide](designs/design.md) and [screen handoff](designs/Ambition_Developer_Handoff.md) for mobile. Match frames 1, 2 and 9–12. Keep the [team roadmap](MVP_ROADMAP.md) as the source for daily assignments.
+## 4. Future reference for online tests (§9)
 
-## 4. Implement the first exam
+This proposal is deferred until the team schedules online tests.
 
 ### Data and state
 
@@ -88,17 +98,6 @@ For example, the student receives these two responses for the same synthetic att
 3. For a fresh valid submission, Yash calls Ayush's server grader with the frozen question version and final answers. Commit final answers, submission status and score together. Roll back all three on failure.
 4. Ayush checks staff assignment before publication. Alok refreshes the result for the same attempt and clears private cached data on account changes. A guardian can view a linked published result but cannot attempt the test.
 
-## 5. First integration checklist
+## 5. Later release checks
 
-- [ ] Confirm the proposed stack, staff sign-in, OTP sandbox, test devices and unfinished-attempt policy. Follow the [security and privacy rules](../.agents/SECURITY.md).
-- [ ] Create the workspace, three applications and isolated development database. Document actual setup commands and placeholder environment names in the README once verified.
-- [ ] Agree on synthetic request and response examples for success, expired attempts, denied access and revision conflicts. Use them for component tests while the API is being built.
-- [ ] Connect a physical phone and browser to the same reachable development API. A phone's localhost points to the phone itself. Check that both clients show the same batch and test.
-- [ ] Run migrations and seed fresh synthetic cohorts. Exercise the 4/5 journey twice with different students. Verify duplicate submission, unauthorized reads, hidden marks and restart recovery.
-- [ ] Before merging, run formatting, type checks, unit and API tests, and the relevant client build. Record device coverage and any checks that remain unavailable.
-
-## 6. Extend after the demo
-
-Add fees, attendance and learning materials as separate API modules following the [feature specification](FEATURES.md). Verify payment events on the server and commit receipts, balances and enrollment together. Store uploads privately and authorize each download. Validate attendance time and radius on the server. Move notifications and exports to workers as those features arrive.
-
-The December demo demonstrates functionality. Establish capacity separately by measuring the [2,000-student exam workload](CAPACITY.md), including simultaneous saves and final submissions, before making a production capacity commitment.
+Verify payment events on the server and commit receipts, balances and enrollment together. Exercise the exam workflow with synthetic cohorts and verify hidden marks, duplicate submission and restart recovery. Measure the [2,000-student exam workload](CAPACITY.md) before making a production capacity commitment.

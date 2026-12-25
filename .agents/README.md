@@ -13,7 +13,7 @@ Start with [AGENTS.md](../AGENTS.md). Use the three files in `.agents/` together
 - **Server enforces everything:** auth, roles, guardian-to-student linking, batch membership, payment verification, fee math, GPS radius, test timing, and publish visibility.
 - **Same app, separate permissions:** Guardians log into the Student App via their linked mobile number. They can view linked records and pay fees, **never** edit attendance or academic records.
 - **Zero real secrets or PII in Git/logs/fixtures:** Use fictional students, guardians, phone numbers, and payment references in tests and docs.
-- **Planning phase:** No code or stack exists yet. Verify files on disk before choosing commands or writing stack-specific config.
+- **Workspace status:** Run pnpm check for the starter projects. Product workflows remain planned.
 
 ## Pre-handoff review checklist
 

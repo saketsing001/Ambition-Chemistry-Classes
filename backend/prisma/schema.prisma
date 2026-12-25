@@ -1,0 +1,65 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Development fixtures only. These records cannot authenticate.
+model DemoUser {
+  id          String           @id
+  label       String
+  kind        String
+  batchId     String?
+  batch       DemoBatch?       @relation(fields: [batchId], references: [id])
+  guardianId  String?
+  guardian    DemoUser?        @relation("Family", fields: [guardianId], references: [id])
+  students    DemoUser[]       @relation("Family")
+  attendance  DemoAttendance[]
+  submissions DemoSubmission[]
+  notices     DemoNotice[]
+}
+
+model DemoBatch {
+  id          String           @id
+  classLevel  String
+  users       DemoUser[]
+  assignments DemoAssignment[]
+}
+
+model DemoAssignment {
+  id          String           @id
+  title       String
+  batchId     String
+  batch       DemoBatch        @relation(fields: [batchId], references: [id])
+  submissions DemoSubmission[]
+}
+
+model DemoSubmission {
+  assignmentId String
+  studentId    String
+  status       String
+  assignment   DemoAssignment @relation(fields: [assignmentId], references: [id])
+  student      DemoUser       @relation(fields: [studentId], references: [id])
+
+  @@id([assignmentId, studentId])
+}
+
+model DemoAttendance {
+  studentId String
+  day       DateTime @db.Date
+  present   Boolean
+  student   DemoUser @relation(fields: [studentId], references: [id])
+
+  @@id([studentId, day])
+}
+
+model DemoNotice {
+  id          String   @id
+  recipientId String
+  recipient   DemoUser @relation(fields: [recipientId], references: [id])
+  message     String
+}

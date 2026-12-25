@@ -4,7 +4,11 @@
 
 A coaching management platform with two interfaces. These are a Student Mobile App (also used by guardians through the linked student's account) and an Admin/Teacher Dashboard.
 
-## 1. Student Registration & Login
+Sections follow build order. Original feature numbers stay fixed for cross-references. See the [build order](PRIORITY_1_ROADMAP.md) and [developer handoff](DEVELOPER_HANDOFF.md).
+
+## Priority 1 · First eight features
+
+### 1. Student Registration & Login
 
 - Student khud app install karke register kar sake.
 - Mobile number OTP verification.
@@ -13,38 +17,14 @@ A coaching management platform with two interfaces. These are a Student Mobile A
 - Student khud batch select kare.
 - Payment successful hone par automatic batch enrollment.
 
-## 2. Batch Management
+### 2. Batch Management
 
 - Admin naye batches create aur manage kar sake.
 - Batch name, class, timing, starting date aur total fees set kar sake.
 - One-time payment aur installment plans configure kar sake.
 - Batch-wise enrolled students ki list aur student count dekh sake.
 
-## 3. Fee & Payment Management
-
-- Batch select karte waqt student one-time payment ya installment plan choose kar sake.
-- Online UPI/payment gateway support.
-- Payment history aur automatic receipt.
-- Total fees, paid fees, remaining fees aur next installment amount/due date.
-- Admin ke liye manual payment entry/update ka option.
-
-## 4. Automatic Installment Reminder System
-
-- Installment due date se pehle aur due date par automatic reminders.
-- Due date cross hone par overdue alert.
-- Overdue notification student, linked guardian aur admin ko.
-- Admin ke liye pending/overdue students ki separate list.
-- Admin overdue student ko contact/call karne ke liye follow-up status maintain kar sake.
-
-## 5. Admin Financial Dashboard
-
-- Total students, total expected fees, total collection aur remaining fees.
-- Aaj ka collection aur monthly collection.
-- Total overdue amount aur upcoming installments.
-- One-time payment students, installment students aur fully paid students ki count.
-- Pending payment students aur batch-wise collection report.
-
-## 6. Student Management
+### 6. Student Management
 
 - All registered students ki list aur complete student profile.
 - Batch, enrollment date, payment plan aur guardian details.
@@ -52,39 +32,7 @@ A coaching management platform with two interfaces. These are a Student Mobile A
 - Attendance history, test performance aur assignment submission history.
 - Har student ki complete progress report.
 
-## 7. Attendance Management
-
-- Student coaching pahunchkar app se attendance mark kare.
-- Live selfie/photo capture ke saath GPS location capture.
-- Coaching ki predefined location/radius ke against location verification.
-- Attendance ke saath date aur time save ho.
-- Daily present/absent list aur student-wise attendance history.
-- Absent student ki information student, guardian aur admin ko notify ho.
-
-## 8. Assignment & Study Material Management
-
-- Teacher PDF notes, assignments, homework aur study material upload kar sake.
-- Assignment ki last date/deadline set kar sake.
-- Students materials download kar saken aur homework submit kar saken.
-- Submission status mein pending, submitted aur completed hain.
-
-## 9. Online Test Management
-
-- Teacher online tests create aur publish kar sake.
-- MCQ-based tests, duration, start/end date aur chapter-wise/batch-wise tests.
-- Students app se tests attempt kar saken.
-- MCQ automatic checking. Subjective answers teacher evaluate kar sake.
-- Teacher marks/results publish kar sake.
-
-## 10. Student Progress Tracking
-
-- Total tests, attempted tests aur missed tests.
-- Total marks, average score, highest score aur previous test results.
-- Attendance percentage aur assignment completion.
-- Chapter-wise performance aur overall academic progress.
-- Admin kisi bhi student ki individual performance dekh sake.
-
-## 11. Guardian Access (No Separate Guardian Portal)
+### 11. Guardian Access (No Separate Guardian Portal)
 
 - Guardian ka mobile number student ke account se link hoga.
 - Guardian same Student App mein apne linked mobile number se login kar sake.
@@ -92,7 +40,7 @@ A coaching management platform with two interfaces. These are a Student Mobile A
 - Guardian student ki fees pay kar sake.
 - Guardian student ke academic records ya attendance ko modify na kar sake.
 
-## 12. Notification Management
+### 12. Notification Management
 
 - New assignment/test aur published result notifications.
 - Upcoming installment reminders student aur guardian ko.
@@ -101,7 +49,65 @@ A coaching management platform with two interfaces. These are a Student Mobile A
 - Student absent notification student, guardian aur admin ko.
 - Admin selected students/batches ko announcements bhej sake.
 
-## 13. Admin Reports & Analytics
+### 7. Attendance Management
+
+- Student coaching pahunchkar app se attendance mark kare.
+- Live selfie/photo capture ke saath GPS location capture.
+- Coaching ki predefined location/radius ke against location verification.
+- Attendance ke saath date aur time save ho.
+- Daily present/absent list aur student-wise attendance history.
+- Absent student ki information student, guardian aur admin ko notify ho.
+
+### 8. Assignment & Study Material Management
+
+- Teacher PDF notes, assignments, homework aur study material upload kar sake.
+- Assignment ki last date/deadline set kar sake.
+- Students materials download kar saken aur homework submit kar saken.
+- Submission status mein pending, submitted aur completed hain.
+
+### 10. Student Progress Tracking
+
+- Total tests, attempted tests aur missed tests.
+- Total marks, average score, highest score aur previous test results.
+- Attendance percentage aur assignment completion.
+- Chapter-wise performance aur overall academic progress.
+- Admin kisi bhi student ki individual performance dekh sake.
+
+## Later · Remaining five features
+
+### 3. Fee & Payment Management
+
+- Batch select karte waqt student one-time payment ya installment plan choose kar sake.
+- Online UPI/payment gateway support.
+- Payment history aur automatic receipt.
+- Total fees, paid fees, remaining fees aur next installment amount/due date.
+- Admin ke liye manual payment entry/update ka option.
+
+### 4. Automatic Installment Reminder System
+
+- Installment due date se pehle aur due date par automatic reminders.
+- Due date cross hone par overdue alert.
+- Overdue notification student, linked guardian aur admin ko.
+- Admin ke liye pending/overdue students ki separate list.
+- Admin overdue student ko contact/call karne ke liye follow-up status maintain kar sake.
+
+### 5. Admin Financial Dashboard
+
+- Total students, total expected fees, total collection aur remaining fees.
+- Aaj ka collection aur monthly collection.
+- Total overdue amount aur upcoming installments.
+- One-time payment students, installment students aur fully paid students ki count.
+- Pending payment students aur batch-wise collection report.
+
+### 9. Online Test Management
+
+- Teacher online tests create aur publish kar sake.
+- MCQ-based tests, duration, start/end date aur chapter-wise/batch-wise tests.
+- Students app se tests attempt kar saken.
+- MCQ automatic checking. Subjective answers teacher evaluate kar sake.
+- Teacher marks/results publish kar sake.
+
+### 13. Admin Reports & Analytics
 
 - Total student aur batch-wise student reports.
 - Monthly fee collection, remaining fees aur overdue installment reports.
