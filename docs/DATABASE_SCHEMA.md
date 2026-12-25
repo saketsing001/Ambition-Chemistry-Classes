@@ -16,7 +16,7 @@ Record decisions in a review PR. Each reviewer can accept their rows or propose 
 
 | ID | Owner and reviewer | Proposed default | Question before adoption |
 | --- | --- | --- | --- |
-| D1 | Yash + Alok | One institute, a verified account with explicit role grants, one active role per session | Can a number serve multiple roles? How are staff provisioned, authenticated and revoked? Is branch isolation needed at launch? |
+| D1 | Yash + Alok | [Manual staff provisioning](DATABASE.md#manual-staff-provisioning) is confirmed. Proposed defaults are one institute, explicit role grants and one active role per session. | Can a number serve multiple roles? How will staff authenticate and who handles revocation? Is branch isolation needed at launch? |
 | D2 | Alok + Yash | A submitted guardian contact grants no access. Separate verified links support siblings and revocation. | Who verifies each link or phone change? Can a student have multiple guardians? How long can pending contacts be kept? |
 | D3 | Alok + Ayush | One open selection per student and batch, multiple distinct batches possible, dated enrollment periods | Should selecting a second batch replace the first? Can a student rejoin, transfer or pause? Who authorizes manual entry? |
 | D4 | Ayush + Yash | Immutable INR plan versions, dated parts, one-time plan has one part | Are dates fixed or relative to joining? Which verified payment activates enrollment? What happens after refunds? |
