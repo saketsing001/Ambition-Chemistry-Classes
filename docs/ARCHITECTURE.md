@@ -6,6 +6,8 @@
 
 ## Architecture review
 
+Review the proposed [data model](DATABASE_SCHEMA.md), [API boundaries](API_CONTRACTS.md) and [module owners](MODULE_OWNERSHIP.md) before adopting any application tables. The following architecture describes the intended direction.
+
 Keep one modular API for four developers. Two clients need the same enrollment, link and batch decisions. Splitting those rules across services would add synchronization work to every feature. Keep controllers thin, call the owning module for writes and let progress read counts without modifying attendance or submissions.
 
 - **backend/** owns persistence, authorization and the [HTTP contract](../backend/contracts/openapi.json). Only GET /v1/health runs today. The batches example is for component development.

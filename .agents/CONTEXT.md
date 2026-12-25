@@ -15,9 +15,10 @@ There are exactly **two interfaces**:
 
 ## Current repository state
 
-- The pnpm TypeScript workspace contains backend/ (NestJS on Node.js, Prisma for PostgreSQL), frontend/mobile/ (Expo and React Native) and frontend/dashboard/ (Next.js). Run pnpm check from the root.
-- Only connectivity is implemented. Domain tables, auth, payments, storage and notification providers remain open. See [architecture](../docs/ARCHITECTURE.md).
-- Do **not** scaffold frameworks, pick vendors, or commit stack-specific configuration unless the user explicitly asks you to.
+- The pnpm TypeScript workspace contains `backend/` (NestJS on Node.js, Prisma for PostgreSQL), `frontend/mobile/` (Expo and React Native) and `frontend/dashboard/` (Next.js).
+- The starter clients check API health. The [demo database](../docs/DATABASE.md) has fictional records without login credentials. Verify live routes and tests before relying on a documented example.
+- The [roadmap](../docs/PRIORITY_1_ROADMAP.md) defines the current delivery scope. The lifecycles below describe the full product. Batch plan configuration is in P1. Checkout, reminders, exams, financial dashboards and reports are deferred.
+- For shared changes, check the [handoff](../docs/DEVELOPER_HANDOFF.md) and [proposed ownership](../docs/MODULE_OWNERSHIP.md). Coordinate contracts with the consuming developer. Keep draft decisions separate from approved behavior.
 
 ## Actors and boundaries
 
@@ -29,7 +30,7 @@ There are exactly **two interfaces**:
 | Teacher | Admin / Teacher Dashboard | Upload notes/assignments, set deadlines, create/publish tests, evaluate subjective answers, publish results | Should not automatically get financial/admin-only privileges unless explicitly authorized |
 | Admin | Admin / Teacher Dashboard | Manage batches, fee/installment plans, manual payment entries, overdue follow-ups, student directory, announcements, financial dashboard, and reports | Sensitive actions (manual payments, record edits, role/link changes) must be audited |
 
-> **Open decision:** Whether Teachers and Admins share one role or have separated RBAC scopes, and whether one guardian mobile number can link to multiple sibling students. Ask before finalizing the auth/database schema.
+> The [role matrix](SECURITY.md) governs current permissions. Staff provisioning and guardian link policies are [open decisions](../docs/DATABASE_SCHEMA.md#decisions-for-the-team). Never infer broader access from a shared UI or phone number.
 
 ## Core domain lifecycles
 

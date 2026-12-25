@@ -1,0 +1,393 @@
+// DRAFT v0.1 | For design review only. No generator, connection or migration.
+// Additional PostgreSQL constraints and decisions are documented in DATABASE_SCHEMA.md.
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  GUARDIAN
+  TEACHER
+  ADMIN
+}
+
+enum Level {
+  CLASS_11
+  CLASS_12
+  DROPPER
+}
+
+enum PlanKind {
+  ONE_TIME
+  INSTALLMENT
+}
+
+enum FilePurpose {
+  ATTENDANCE
+  MATERIAL
+  ASSIGNMENT
+  SUBMISSION
+}
+
+enum Result {
+  PRESENT
+  ABSENT
+}
+
+// Identity and access
+model Account {
+  grants         RoleGrant[]
+  student        Student?
+  linkedStudents GuardianLink[]
+  teaching       TeachingAssignment[]
+  uploads        Asset[]
+  materials      Material[]
+  assignments    Assignment[]
+  reviews        Submission[]
+  announcements  Announcement[]
+  auditEntries   AuditEntry[]
+  id             String               @id @default(uuid()) @db.Uuid
+  phoneLookup    String?              @unique
+  phoneProtected Bytes?
+  verifiedAt     DateTime?            @db.Timestamptz(3)
+  disabledAt     DateTime?            @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+}
+
+model RoleGrant {
+  sessions  AuthSession[]
+  notices   Notice[]
+  requests  RequestKey[]
+  accountId String        @db.Uuid
+  role      Role
+  grantedAt DateTime      @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime?     @db.Timestamptz(3)
+  account   Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@id([accountId, role])
+}
+
+model Challenge {
+  id                String    @id @default(uuid()) @db.Uuid
+  destinationLookup String
+  purpose           String
+  verifier          Bytes
+  expiresAt         DateTime  @db.Timestamptz(3)
+  attempts          Int       @default(0)
+  consumedAt        DateTime? @db.Timestamptz(3)
+
+  @@index([destinationLookup, purpose, expiresAt])
+}
+
+model AuthSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @db.Uuid
+  role        Role
+  tokenDigest String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  grant       RoleGrant @relation(fields: [accountId, role], references: [accountId, role], onDelete: Restrict)
+
+  @@index([accountId, role, expiresAt])
+}
+
+model Student {
+  guardianLinks           GuardianLink[]
+  selections              Selection[]
+  announcements           StudentTarget[]
+  id                      String          @id @default(uuid()) @db.Uuid
+  accountId               String          @unique @db.Uuid
+  name                    String
+  fatherName              String
+  level                   Level
+  proposedGuardianContact Bytes?
+  registeredAt            DateTime        @default(now()) @db.Timestamptz(3)
+  account                 Account         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+}
+
+model GuardianLink {
+  id         String    @id @default(uuid()) @db.Uuid
+  studentId  String    @db.Uuid
+  guardianId String    @db.Uuid
+  verifiedAt DateTime  @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian   Account   @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@index([guardianId, revokedAt])
+  @@index([studentId, revokedAt])
+}
+
+// Catalogue and access periods
+model Batch {
+  staff         TeachingAssignment[]
+  plans         FeePlan[]
+  selections    Selection[]
+  sessions      ClassSession[]
+  materials     Material[]
+  assignments   Assignment[]
+  announcements BatchTarget[]
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String
+  level         Level
+  timing        String
+  startsOn      DateTime             @db.Date
+  timeZone      String
+  archivedAt    DateTime?            @db.Timestamptz(3)
+
+  @@index([level, archivedAt, startsOn, id])
+}
+
+model TeachingAssignment {
+  teacherId String    @db.Uuid
+  batchId   String    @db.Uuid
+  grantedAt DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  teacher   Account   @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  batch     Batch     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@id([teacherId, batchId])
+  @@index([batchId, revokedAt])
+}
+
+model FeePlan {
+  parts      PlanPart[]
+  selections Selection[]
+  id         String      @id @default(uuid()) @db.Uuid
+  batchId    String      @db.Uuid
+  kind       PlanKind
+  version    Int
+  totalPaise BigInt
+  retiredAt  DateTime?   @db.Timestamptz(3)
+  batch      Batch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, kind, version])
+  @@unique([id, batchId])
+}
+
+model PlanPart {
+  planId      String   @db.Uuid
+  sequence    Int
+  amountPaise BigInt
+  dueOn       DateTime @db.Date
+  plan        FeePlan  @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@id([planId, sequence])
+}
+
+model Selection {
+  enrollment Enrollment?
+  id         String      @id @default(uuid()) @db.Uuid
+  studentId  String      @db.Uuid
+  batchId    String      @db.Uuid
+  planId     String?     @db.Uuid
+  selectedAt DateTime    @default(now()) @db.Timestamptz(3)
+  closedAt   DateTime?   @db.Timestamptz(3)
+  student    Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  batch      Batch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  plan       FeePlan?    @relation(fields: [planId, batchId], references: [id, batchId], onDelete: Restrict)
+
+  @@unique([id, studentId, batchId])
+  @@index([studentId, closedAt])
+  @@index([batchId, closedAt])
+}
+
+model Enrollment {
+  marks       Attendance[]
+  submissions Submission[]
+  id          String       @id @default(uuid()) @db.Uuid
+  selectionId String       @unique @db.Uuid
+  studentId   String       @db.Uuid
+  batchId     String       @db.Uuid
+  startsAt    DateTime     @db.Timestamptz(3)
+  endsAt      DateTime?    @db.Timestamptz(3)
+  selection   Selection    @relation(fields: [selectionId, studentId, batchId], references: [id, studentId, batchId], onDelete: Restrict)
+
+  @@unique([selectionId, studentId, batchId])
+  @@unique([id, batchId])
+  @@index([studentId, batchId, startsAt])
+  @@index([batchId, endsAt, id])
+}
+
+// Private media, attendance and coursework
+model Asset {
+  attendance  Attendance?
+  materials   Material[]
+  assignments Assignment[]
+  submissions Submission[]
+  id          String       @id @default(uuid()) @db.Uuid
+  ownerId     String       @db.Uuid
+  purpose     FilePurpose
+  storageKey  String       @unique
+  mediaType   String
+  bytes       BigInt
+  validatedAt DateTime?    @db.Timestamptz(3)
+  purgeAfter  DateTime?    @db.Timestamptz(3)
+  purgedAt    DateTime?    @db.Timestamptz(3)
+  owner       Account      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([purgedAt, purgeAfter])
+}
+
+model ClassSession {
+  marks                 Attendance[]
+  id                    String       @id @default(uuid()) @db.Uuid
+  batchId               String       @db.Uuid
+  startsAt              DateTime     @db.Timestamptz(3)
+  closesAt              DateTime     @db.Timestamptz(3)
+  locationPolicyVersion String
+  closedAt              DateTime?    @db.Timestamptz(3)
+  cancelledAt           DateTime?    @db.Timestamptz(3)
+  batch                 Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@unique([id, batchId])
+  @@index([batchId, startsAt])
+  @@index([closedAt, closesAt])
+}
+
+model Attendance {
+  sessionId    String       @db.Uuid
+  enrollmentId String       @db.Uuid
+  batchId      String       @db.Uuid
+  result       Result
+  evidenceId   String?      @unique @db.Uuid
+  recordedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  session      ClassSession @relation(fields: [sessionId, batchId], references: [id, batchId], onDelete: Restrict)
+  enrollment   Enrollment   @relation(fields: [enrollmentId, batchId], references: [id, batchId], onDelete: Restrict)
+  evidence     Asset?       @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, enrollmentId])
+  @@index([enrollmentId, sessionId])
+}
+
+model Material {
+  id          String    @id @default(uuid()) @db.Uuid
+  batchId     String    @db.Uuid
+  authorId    String    @db.Uuid
+  title       String
+  assetId     String    @db.Uuid
+  publishedAt DateTime? @db.Timestamptz(3)
+  batch       Batch     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  author      Account   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@index([batchId, publishedAt, id])
+}
+
+model Assignment {
+  submissions  Submission[]
+  id           String       @id @default(uuid()) @db.Uuid
+  batchId      String       @db.Uuid
+  authorId     String       @db.Uuid
+  title        String
+  instructions String
+  assetId      String?      @db.Uuid
+  publishedAt  DateTime?    @db.Timestamptz(3)
+  dueAt        DateTime     @db.Timestamptz(3)
+  cancelledAt  DateTime?    @db.Timestamptz(3)
+  batch        Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  author       Account      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([id, batchId])
+  @@index([batchId, dueAt, id])
+}
+
+model Submission {
+  assignmentId String     @db.Uuid
+  enrollmentId String     @db.Uuid
+  batchId      String     @db.Uuid
+  assetId      String     @db.Uuid
+  submittedAt  DateTime   @default(now()) @db.Timestamptz(3)
+  completedAt  DateTime?  @db.Timestamptz(3)
+  reviewerId   String?    @db.Uuid
+  assignment   Assignment @relation(fields: [assignmentId, batchId], references: [id, batchId], onDelete: Restrict)
+  enrollment   Enrollment @relation(fields: [enrollmentId, batchId], references: [id, batchId], onDelete: Restrict)
+  asset        Asset      @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  reviewer     Account?   @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@id([assignmentId, enrollmentId])
+  @@index([enrollmentId, assignmentId])
+}
+
+// Delivery and accountability
+model Announcement {
+  studentTargets StudentTarget[]
+  batchTargets   BatchTarget[]
+  id             String          @id @default(uuid()) @db.Uuid
+  authorId       String          @db.Uuid
+  title          String
+  body           String
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  author         Account         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+}
+
+model StudentTarget {
+  announcementId String       @db.Uuid
+  studentId      String       @db.Uuid
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, studentId])
+}
+
+model BatchTarget {
+  announcementId String       @db.Uuid
+  batchId        String       @db.Uuid
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  batch          Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, batchId])
+}
+
+model OutboxEvent {
+  notices     Notice[]
+  id          String    @id @default(uuid()) @db.Uuid
+  eventKey    String    @unique
+  kind        String
+  sourceRef   String
+  occurredAt  DateTime  @default(now()) @db.Timestamptz(3)
+  availableAt DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+  attempts    Int       @default(0)
+
+  @@index([processedAt, availableAt])
+}
+
+model Notice {
+  eventId     String      @db.Uuid
+  recipientId String      @db.Uuid
+  role        Role
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  readAt      DateTime?   @db.Timestamptz(3)
+  event       OutboxEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  recipient   RoleGrant   @relation(fields: [recipientId, role], references: [accountId, role], onDelete: Restrict)
+
+  @@id([eventId, recipientId, role])
+  @@index([recipientId, role, createdAt, eventId])
+}
+
+model AuditEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  action     String
+  subjectRef String
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  actor      Account  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([subjectRef, occurredAt])
+}
+
+model RequestKey {
+  accountId   String    @db.Uuid
+  role        Role
+  operation   String
+  key         String
+  fingerprint String
+  resourceRef String
+  expiresAt   DateTime  @db.Timestamptz(3)
+  grant       RoleGrant @relation(fields: [accountId, role], references: [accountId, role], onDelete: Restrict)
+
+  @@id([accountId, role, operation, key])
+  @@index([expiresAt])
+}

@@ -1,5 +1,7 @@
 # Local PostgreSQL and shared demo data
 
+This guide covers the active demo database. See the separate [application schema proposal and ER diagrams](DATABASE_SCHEMA.md) for team review. The commands here do not install the proposed tables.
+
 Each developer runs an independent PostgreSQL 17 container. Use the same Git revision for the same starting IDs, relationships and dates. Local changes stay on your machine.
 
 ## First run

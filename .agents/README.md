@@ -1,10 +1,10 @@
 # Agent Guide & Review Checklist
 
-Start with [AGENTS.md](../AGENTS.md). Use the three files in `.agents/` together:
+Start with [AGENTS.md](../AGENTS.md). Use the sections relevant to the work.
 
 | File | Purpose | Read when |
 | --- | --- | --- |
-| [CONTEXT.md](CONTEXT.md) | Product scope, actors, domain lifecycles, repo status (stack undecided), and source-of-truth order | Starting any task |
+| [CONTEXT.md](CONTEXT.md) | Product scope, actors, domain lifecycles, workspace and source-of-truth order | Starting any task |
 | [SECURITY.md](SECURITY.md) | Hard stops, RBAC matrix, OTP/payment/privacy/media/upload rules, and agent operational guardrails | Designing or modifying auth, APIs, data models, storage, payments, or tests |
 | [README.md](README.md) (this file) | Pre-handoff security + feature review checklist | Before finishing any change |
 
@@ -13,7 +13,7 @@ Start with [AGENTS.md](../AGENTS.md). Use the three files in `.agents/` together
 - **Server enforces everything:** auth, roles, guardian-to-student linking, batch membership, payment verification, fee math, GPS radius, test timing, and publish visibility.
 - **Same app, separate permissions:** Guardians log into the Student App via their linked mobile number. They can view linked records and pay fees, **never** edit attendance or academic records.
 - **Zero real secrets or PII in Git/logs/fixtures:** Use fictional students, guardians, phone numbers, and payment references in tests and docs.
-- **Workspace status:** Run pnpm check for the starter projects. Product workflows remain planned.
+- **Verification:** Choose checks for the affected files. The root `pnpm check` covers Prisma generation, type checks and an API smoke test. Business behavior needs its own evidence. For documentation, use the checks below.
 
 ## Pre-handoff review checklist
 

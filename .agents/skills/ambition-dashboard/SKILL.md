@@ -1,13 +1,13 @@
 ---
 name: ambition-dashboard
-description: Build or review admin and teacher dashboard screens, paginated directories, grading and financial reports.
+description: Build or review Next.js staff UI in frontend/dashboard, including batch forms, rosters, student profiles, attendance, coursework, announcements and progress views.
 ---
 
 # Staff dashboard
 
-Apply the [design guide](../../../docs/designs/design.md) and [role matrix](../../SECURITY.md). Map each view to an allowed staff action before connecting queries.
+Start with the [design guide](../../../docs/designs/design.md) and [staff handoff](../../../docs/DEVELOPER_HANDOFF.md#frontend-build-and-verification). Use approved web frames. Flag missing layouts to Ayush instead of adapting a phone screen by guesswork.
 
-- Keep list filters, sorting and pagination consistent across pages. Reset the cursor when filters change. Compute totals over the full authorized result on the server. Label any stale summary with its refresh time.
-- Separate grading drafts from publication. Test that a failed publication leaves results hidden and that a teacher cannot open an admin-only financial report by direct URL.
-- For manual payments, show the student, installment and balance before confirmation. Reconcile against the returned ledger after a retry. Request exports with the same filters and enforce authorization on download.
-- Exercise loading, empty, denied and retry states with synthetic records. Use browser tests when available and compare totals with a small independently calculated fixture.
+- Map each view and action to the [staff permissions](../../SECURITY.md). Test direct navigation with an unauthorized role and a different batch. The API must enforce scope independently.
+- For directories, reset cursors on filter or order changes. Display server totals across the authorized result. Check a pending selection alongside an enrolled student. Only the latter contributes to roster size.
+- For attendance and progress, distinguish unmarked from absent and missing data from zero. Compare the same period with a hand-counted example. For announcements, check overlapping audiences and retry behavior with the delivery owner.
+- Verify loading, empty, denied and retry states for the affected view. Record browser checks separately from build success. Keep payment, grading and export controls outside P1.

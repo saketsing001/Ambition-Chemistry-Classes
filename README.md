@@ -222,12 +222,14 @@ The two clients share a single API. See [architecture](docs/ARCHITECTURE.md) for
 
 | Project skill | Use for |
 |---|---|
-| [ambition-mobile](.agents/skills/ambition-mobile/SKILL.md) | Device permissions, role switching and interrupted exam or payment flows |
-| [ambition-dashboard](.agents/skills/ambition-dashboard/SKILL.md) | Staff permissions, directories, grading and financial reports |
-| [ambition-backend](.agents/skills/ambition-backend/SKILL.md) | API contracts, concurrent writes, payment retries and notification jobs |
-| [ambition-load-testing](.agents/skills/ambition-load-testing/SKILL.md) | Peak workloads, recovery scenarios and data reconciliation |
+| [ambition-mobile](.agents/skills/ambition-mobile/SKILL.md) | Expo navigation, account switching, permissions and recovery |
+| [ambition-dashboard](.agents/skills/ambition-dashboard/SKILL.md) | Next.js staff views, scoped directories, attendance and progress |
+| [ambition-backend](.agents/skills/ambition-backend/SKILL.md) | NestJS contracts, Prisma models, authorization and transactional writes |
+| [ambition-load-testing](.agents/skills/ambition-load-testing/SKILL.md) | Capacity experiments, throughput and reconciliation under load |
 
 ## 🗺️ Development Roadmap
+
+**Phase 0 · Proposed for team review.** Start with the [database diagrams and decisions](docs/DATABASE_SCHEMA.md). Review the [API contracts](docs/API_CONTRACTS.md), [module ownership](docs/MODULE_OWNERSHIP.md), [Git workflow](docs/GIT_WORKFLOW.md) and [development standards](docs/DEVELOPMENT_STANDARDS.md). The proposal stays separate from the running demo database.
 
 Start with the [Priority 1 build order](docs/PRIORITY_1_ROADMAP.md) and [four-developer handoff](docs/DEVELOPER_HANDOFF.md). Days 1–3 focus on the backend. Finish verification on Day 4 before starting the approved frontend screens. Continue integration and visual checks on Day 5. Implement registration and batch APIs together, then student and guardian access. Connect attendance and assignments to notifications and progress. Payment and exam integrations follow separately. See the [full ordered feature list](docs/FEATURES.md) for all thirteen areas.
 

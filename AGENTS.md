@@ -9,6 +9,12 @@
 - Inspect the working tree with `git status --short`. Preserve unrelated changes.
 - Check the root README and package scripts. The workspace contains a health endpoint and development clients. Product features remain planned.
 
+## Keep the task focused
+
+- Match the requested issue to the [developer handoff](docs/DEVELOPER_HANDOFF.md). Use the relevant project skill for the code or workflow being changed. A backend endpoint for a mobile screen needs the backend skill. A documentation edit or Git operation usually needs no project skill.
+- Separate current implementation, planned requirements and proposals. Check code and tests for actual behavior. The [Phase 0 decisions](docs/DATABASE_SCHEMA.md#decisions-for-the-team) and [API proposals](docs/API_CONTRACTS.md) are pending review. A proposal or a design frame alone does not authorize a migration, permission change or feature expansion.
+- Follow the [backend acceptance checks](docs/PRIORITY_1_ROADMAP.md#backend-acceptance-checks) for the planned frontend handoff. Report missing evidence honestly. Scope verification to the task and keep deferred workflows out of unrelated changes.
+
 ## Non-negotiable boundaries
 
 - **Two interfaces only:** Student Mobile App (also used by Guardians via linked mobile number — no separate Guardian Portal) and Admin/Teacher Dashboard.

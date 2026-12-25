@@ -1,13 +1,13 @@
 ---
 name: ambition-mobile
-description: Build or review Expo screens, navigation and offline recovery for students and guardians on Android and iOS.
+description: Build or review the Expo and React Native client in frontend/mobile, including navigation, student and guardian state, device permissions and interrupted uploads.
 ---
 
-# Student and guardian app
+# Mobile client
 
-Read the [design guide](../../../docs/designs/design.md) and [access rules](../../SECURITY.md). Keep feature screens thin. Separate device adapters, server data and local drafts so the same flow can be tested without hardware.
+Follow the [design guide](../../../docs/designs/design.md) and use the [screen mapping](../../../docs/DEVELOPER_HANDOFF.md#frontend-build-and-verification) for the assigned screens. PDF pages and Figma frame numbers differ. Flag missing designs to Ayush.
 
-- Scope routes, cached records and pending writes to role and account, including the selected linked student. Cancel in-flight reads and clear private state on logout or link revocation. Test switching from student to guardian on the same device.
-- For attendance, explain permission failures and let students retry capture. Show pending until the server confirms the photo and location. Test approximate location, denied camera and interrupted upload on both platforms.
-- For exams, follow the [recovery plan](../../../docs/CAPACITY.md). Test process termination, out-of-order saves and a lost submission response. Distinguish saved, unsynced and finally submitted states.
-- After checkout return, fetch payment status even on cold start. Exercise cancellation and pending status. Use native development builds for device integrations and state which devices were tested.
+- Preserve the approved tab order. Attendance opens from Home. Keep guardian routes within the same app and separate from student actions. An inactive Fees tab does not imply checkout scope.
+- Scope cached reads, pending writes and navigation to account, role and linked student. Clear private state and cancel stale requests on logout, account switch or link revocation. Exercise deep links after switching accounts.
+- Separate device adapters from server state. Pending selection and pending upload stay pending until the server confirms the outcome. Test interrupted uploads, denied permissions and low location accuracy when relevant.
+- Compare the affected screens with approved references. Record Android and iOS coverage separately. Distinguish bundle export, emulator and physical-device checks. For future exams or checkout, test recovery after a cold start against authoritative server state.

@@ -1,5 +1,7 @@
 # Five-day developer handoff
 
+**Phase 0 review before Day 1.** Each developer should review their [schema decisions](DATABASE_SCHEMA.md#decisions-for-the-team) and [module boundaries](MODULE_OWNERSHIP.md) against the [proposed API](API_CONTRACTS.md). Record open questions and sign-off in the [review table](DATABASE_SCHEMA.md#review-and-adoption). Follow the proposed [Git workflow](GIT_WORKFLOW.md) and [verification checklist](DEVELOPMENT_STANDARDS.md#verification-checklist) when preparing PRs.
+
 Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance checks](PRIORITY_1_ROADMAP.md#backend-acceptance-checks) in #15–#18. Once verified, begin the frontend tasks in those same issues. Day 5 continues with #19–#22. Day numbers are targets, and blocked work stays open.
 
 | Day | Alok | Ayush Maurya | Yash Gupta | Kishan |

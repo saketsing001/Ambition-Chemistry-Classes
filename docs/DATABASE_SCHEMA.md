@@ -1,0 +1,160 @@
+# Database proposal for team review
+
+**Draft 0.1 · Pending approval · PostgreSQL + Prisma**
+
+Review the [proposed field definitions, keys and indexes](proposals/priority-1.prisma) beside the [feature list](FEATURES.md). This file describes a possible application schema. The [active demo schema](../backend/prisma/schema.prisma), migrations and [seed workflow](DATABASE.md) remain separate. Never migrate or generate a runtime client from the draft.
+
+The most important distinction is **registered → selected → enrolled**. If a student registers and picks a batch, Ayush's directory should find the student, Alok's profile should resume the selection, and Yash's membership check should still deny Kishan's private files. The roster count must stay unchanged.
+
+## Decisions for the team
+
+Record decisions in a review PR. Each reviewer can accept their rows or propose a specific change with an example. All rows start **pending**. Owner names indicate who prepares the decision.
+
+| ID | Owner and reviewer | Proposed default | Question before adoption |
+| --- | --- | --- | --- |
+| D1 | Yash + Alok | One institute, a verified account with explicit role grants, one active role per session | Can a number serve multiple roles? How are staff provisioned, authenticated and revoked? Is branch isolation needed at launch? |
+| D2 | Alok + Yash | A submitted guardian contact grants no access. Separate verified links support siblings and revocation. | Who verifies each link or phone change? Can a student have multiple guardians? How long can pending contacts be kept? |
+| D3 | Alok + Ayush | One open selection per student and batch, multiple distinct batches possible, dated enrollment periods | Should selecting a second batch replace the first? Can a student rejoin, transfer or pause? Who authorizes manual entry? |
+| D4 | Ayush + Yash | Immutable INR plan versions, dated parts, one-time plan has one part | Are dates fixed or relative to joining? Which verified payment activates enrollment? What happens after refunds? |
+| D5 | Yash + Ayush | Multiple sessions per day, one result per eligible student per session, final absence at closure | Who schedules or cancels sessions? Confirm time zone, accuracy threshold, radius, late rules and correction policy. |
+| D6 | Kishan + Yash | Private validated assets, strict purpose separation, transient location check | Approve storage, file limits, retention for photos and files, and whether any location evidence must be retained. |
+| D7 | Kishan + Ayush | One submitted file per assignment and enrollment, staff completion, no late replacement | Are revisions, multiple files, grace periods, excused work or retroactive assignments needed? |
+| D8 | Ayush + all | Progress uses eligible closed classes and due assignments. In-app notices first. | Confirm denominator rules, rounding, assignment recipients, admin audience and any external delivery requirement. |
+
+If D1 requires multiple institutes, revisit every ownership key, uniqueness constraint, query and access test before adoption. A batch is an academic group, not a tenant.
+
+## How to read the diagrams
+
+GitHub renders these Mermaid ER diagrams in Markdown preview. `||` means exactly one, `o|` zero or one, and `o{` zero or many. Diagrams show the main joins. The Prisma draft includes secondary references such as authors and reviewers.
+
+### Identity, catalogue and enrollment
+
+```mermaid
+erDiagram
+  Challenge {
+    uuid id PK
+    string destinationLookup
+    string purpose
+    datetime expiresAt
+    datetime consumedAt
+  }
+  Account ||--o{ RoleGrant : holds
+  RoleGrant ||--o{ AuthSession : scopes
+  Account ||--o| Student : identifies
+  Account ||--o{ GuardianLink : guardian
+  Student ||--o{ GuardianLink : linked
+  Account ||--o{ TeachingAssignment : teacher
+  Batch ||--o{ TeachingAssignment : assigned
+  Student ||--o{ Selection : chooses
+  Batch ||--o{ Selection : selected
+  Batch ||--o{ FeePlan : versions
+  FeePlan ||--o{ PlanPart : schedules
+  FeePlan o|--o{ Selection : quotes
+  Selection ||--o| Enrollment : activates
+```
+
+| Feature and issue | Read and write rules |
+| --- | --- |
+| §1 · #3, #5, #7 | A challenge may precede an account. Consume it once for its bound purpose and destination. Persist a protected contact and lookup value only after verification. One profile per student account. Derive role from verified grants. |
+| §11 · #9 | Check current grant, active link and target student on every read. Revocation ends access immediately, including cached sessions and deep links. Guardians cannot change links or academic records. |
+| §2 · #4 | Archive batches instead of deleting history. Store the advertised timing separately from actual class sessions. Keep one current version per offered plan kind. Freeze accepted terms. |
+| §6 · #8 | Build directory rows from Student, not Enrollment. Join only authorized selections and enrollments. An assigned teacher sees the relevant roster, never another batch through a shared student. |
+| §§1–2 · #7, #9 | Only a verified payment or audited manual payment may activate a selection. A closed selection without an enrollment is withdrawn. Use isolated synthetic memberships for P1 tests. No production activation route is proposed in P1. |
+
+### Attendance, learning and progress
+
+```mermaid
+erDiagram
+  Batch ||--o{ ClassSession : schedules
+  ClassSession ||--o{ Attendance : records
+  Enrollment ||--o{ Attendance : qualifies
+  Asset o|--o| Attendance : evidence
+  Batch ||--o{ Material : offers
+  Asset ||--o{ Material : supplies
+  Batch ||--o{ Assignment : publishes
+  Asset o|--o{ Assignment : attachment
+  Assignment ||--o{ Submission : receives
+  Enrollment ||--o{ Submission : submits
+  Asset ||--o{ Submission : homework
+```
+
+- **§7 · #13, #17** — Store concrete session windows, server time and the version of the approved location policy. Resolve that version from protected configuration. Validate live capture, accuracy and radius on the server. Rejecting a capture leaves the student unmarked. Serialize check-in and closure on the same session. At closure create absent rows only for eligible missing students and emit the events atomically. A cancelled session contributes nothing.
+- **§8 · #6, #14, #18** — Validate the asset owner, purpose, batch entitlement and readiness before attachment or download. A published eligible assignment without a submission is pending. A submission is submitted until completion with a reviewer. Revisions would need a version table before permitting replacements. Retain metadata after purging bytes only for the approved period.
+- **§10 · #16** — Derive progress from source facts. Use the same student, batch, period and as-of instant for every viewer. Aggregate attendance and homework separately before joining to avoid multiplying counts. Return `null` for a zero denominator. Do not persist percentages on Student.
+
+**Proposed counting example.** Use half-open periods [start, end). A student's enrollment covers a class if active at its start. Count closed, non-cancelled sessions starting in the period. Count a published, non-cancelled assignment once if due in the period by the as-of instant and the student was enrolled at its due time. Count it as complete only if reviewed by that instant. A transfer must not count one assignment twice. One present of two sessions and one completed of two assignments gives **50% and 50%**. A third session before enrollment and a future assignment change neither figure. Confirm D7–D8 before building.
+
+### Notifications, retries and audit
+
+```mermaid
+erDiagram
+  Account ||--o{ Announcement : sends
+  Announcement ||--o{ BatchTarget : targets
+  Batch ||--o{ BatchTarget : audience
+  Announcement ||--o{ StudentTarget : targets
+  Student ||--o{ StudentTarget : audience
+  OutboxEvent ||--o{ Notice : delivers
+  RoleGrant ||--o{ Notice : receives
+  RoleGrant ||--o{ RequestKey : retries
+  Account ||--o{ AuditEntry : performs
+```
+
+**§12 · #10, #12, #18.** Commit a source change and its delivery intent together. The outbox stores an event kind and stable reference, without personal content. For attendance use session plus enrollment as the source. For coursework and announcements use the published record ID. These references are application-validated, not database foreign keys. Use a closed set of resolvers and reject unknown sources.
+
+- Deduplicate the union of selected students and batch members. Resolve the audience at publication and recheck permission before delivery and read. For P1, materialize recipient Notice rows in the publishing transaction. If delivery moves fully asynchronous, persist a recipient snapshot before dispatch. Do not expand old announcements to new students.
+- One notice per event, account and role. A missed session goes to the student, linked guardians and authorized admins. Never expose another student's information in a notification preview.
+- Bind retry keys to the authenticated role, operation and payload fingerprint. Save the resource reference atomically. Identical retries reauthorize and read the existing result. Reject changed input under the same key. Natural uniqueness must survive key expiry.
+- Audit sensitive changes with actor, action, subject reference and time. Keep audit writes append-only. Never include raw request bodies, contact details, credentials or media. Define retention and restricted readers before launch.
+
+## What the database can enforce
+
+| Layer | Safeguard | Verification before merge |
+| --- | --- | --- |
+| Prisma draft | Composite references bind plan to batch, enrollment to selection, and attendance or submission to the same batch as enrollment. | Try a cross-batch insert for each relationship and expect failure. |
+| Prisma draft | Unique profile, one enrollment per selection, one attendance or submission per enrollment and source, unique event and delivery keys. | Race identical requests using two connections. Verify one durable result. |
+| Additional SQL required | Partial unique indexes for live guardian pairs, open student/batch selections and current batch/plan kinds. Prevent overlapping enrollment periods for a student and batch using a PostgreSQL exclusion constraint or serialized writes with a locked parent. | Test parallel open rows, overlapping periods and adjacent periods. Review extension requirements before enabling any extension. |
+| Additional SQL required | Check positive amounts and part numbers, valid time ranges, valid closure or cancellation, reviewer/completion pairing and evidence on present rows only. | Reject impossible states and reversed dates. |
+| Transaction or service | Enforce role validity, upload purpose, enrollment eligibility and plan totals across rows. Lock the plan when validating parts. Use scoped access checks on every read and write. | Inject failure before commit. Recheck totals, attendance, access, notices and audit records after rollback. |
+
+Use UUID identifiers, UTC instants and an institute time zone for local dates. Store money in whole paise and serialize large integer amounts as decimal strings. The draft uses restricted deletes. Define an approved redaction and purge process before collecting personal data. Lookup protection, staff identity provider, storage and communication providers remain open decisions.
+
+## Later extensions for the other five features
+
+These are conceptual connections only. The P1 draft deliberately omits these tables.
+
+```mermaid
+erDiagram
+  Selection ||--o{ Invoice : owes
+  Invoice ||--|{ Installment : schedules
+  Payment ||--o{ Allocation : applies
+  Installment ||--o{ Allocation : settles
+  Payment ||--o| Receipt : documents
+  Payment ||--o{ Adjustment : reconciles
+  Installment ||--o{ FollowUp : tracks
+  Batch ||--o{ Exam : offers
+  Exam ||--o{ QuestionVersion : freezes
+  Exam ||--o{ Attempt : receives
+  Enrollment ||--o{ Attempt : qualifies
+  Attempt ||--o{ Answer : saves
+  QuestionVersion ||--o{ Answer : answers
+  Attempt ||--o| ExamResult : grades
+```
+
+- **§3 Payments** — Create immutable obligations from the selected plan. Include payer identity, currency, verified amount and source. Deduplicate provider transaction IDs and webhook event IDs separately. Lock applicable obligations before allocation. Two real charges must both be recorded. Reconcile excess without duplicate enrollment. Commit allocations, receipt, applicable enrollment and notification intent together. Manual corrections need an audited adjustment.
+- **§4 Reminders** — Derive pending and overdue from unpaid installments in institute time. Key reminders by installment, due version, stage and recipient. Recheck before sending. Upcoming and due reminders go to student and guardian. Overdue adds admin. Successful payment goes to student and admin.
+- **§5 Finance and §13 reports** — Compute collections net of adjustments from the ledger, separate expected and collected amounts, and scope exports. Reconcile totals before adding cached summaries. Use enrollment and academic facts for student, batch and attendance reports.
+- **§9 Tests** — Preserve immutable question and chapter versions, scoped answer keys, attempt deadlines, revisions and publication timestamps. Bind answers to the attempt's exam version. Serialize finalization against saves. Only published results feed student and guardian history, scores and chapter progress. See [future exam design](ARCHITECTURE.md).
+
+## Review and adoption
+
+1. Compare this draft to [module ownership](MODULE_OWNERSHIP.md) and [API contracts](API_CONTRACTS.md). Record the four reviews below against one revision.
+2. Resolve D1–D8 or mark the affected operation blocked. Obtain explicit approval for auth, personal data, payment and permission decisions. Incorporate approved changes in a separate implementation PR.
+3. Review generated SQL, extra constraints and rollback on an isolated database. Keep Demo records separate from real identities. Never import fixtures as production accounts or turn demo labels into credentials.
+4. Only after review, introduce approved modules in dependency order. Keep the existing seed workflow working. Verify a fresh install and upgrade of a populated development database.
+
+| Reviewer | Evidence requested | Decision and PR |
+| --- | --- | --- |
+| Alok | Duplicate profile and selection, resumed state, changed phone | Pending |
+| Ayush Maurya | Plan revisions, roster totals, progress denominators | Pending |
+| Yash Gupta | Auth, revocation, overlapping periods, closure race | Pending |
+| Kishan | Asset lifecycle, deadlines, audience snapshot and retries | Pending |
