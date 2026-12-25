@@ -4,7 +4,7 @@ Use this map for Phase 0 review with the [issue-by-issue handoff](DEVELOPER_HAND
 
 | Owner | Modules and source of truth | Handoffs and reviewer |
 | --- | --- | --- |
-| Alok | `students` writes Student. `selections` writes Selection and reads resume state. | #3, #7, #11 and #15. Yash reviews identity binding. Ayush consumes directory data and publishes catalogue details. |
+| Alok | `students` writes Student and the account display name. `selections` manages pending Enrollment rows and resume state. Activation belongs to the verified enrollment workflow. | #3, #7, #11 and #15. Yash reviews identity binding. Ayush consumes directory data and publishes catalogue details. |
 | Ayush Maurya | `batches` owns Batch, FeePlan and PlanPart. `directory` and `progress` own scoped reads. `announcements` owns Announcement and its targets. | #4, #8, #12 and #16. Alok reviews catalogue responses. Yash reviews roster scope. Kishan reviews announcement delivery. |
 | Yash Gupta | `identity` owns Account, Challenge, RoleGrant and AuthSession. `access` owns GuardianLink, TeachingAssignment and Enrollment. `attendance` owns ClassSession and Attendance. | #5, #9, #13 and #17. Alok tests identity and link states. Ayush reviews session totals. |
 | Kishan | `files` owns Asset. `coursework` owns Material, Assignment and Submission. `notifications` owns OutboxEvent and Notice. | #6, #10, #14 and #18. Yash reviews file access and Ayush reviews counts and recipients. |
