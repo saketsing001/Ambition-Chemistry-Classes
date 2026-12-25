@@ -55,7 +55,9 @@ export function assertAllowedKeys(obj: Record<string, unknown>, allowed: string[
 export function parseTrimmedString(value: unknown, maxLength: number, label: string): string {
   if (typeof value !== 'string') fail(400, 'INVALID_INPUT', `Invalid ${label}.`)
   const trimmed = value.trim()
-  if (trimmed.length < 1 || trimmed.length > maxLength) fail(400, 'INVALID_INPUT', `Invalid ${label}.`)
+  if (trimmed.length < 1 || trimmed.length > maxLength || trimmed.includes('\u0000')) {
+    fail(400, 'INVALID_INPUT', `Invalid ${label}.`)
+  }
   return trimmed
 }
 
@@ -252,6 +254,32 @@ function getZonedParts(instant: Date, timeZone: string) {
 export function utcDateToLocalDateStr(instant: Date, timeZone: string): string {
   const p = getZonedParts(instant, timeZone)
   return `${String(p.year).padStart(4, '0')}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
+}
+
+/**
+ * Returns the earliest UTC instant whose local calendar date in `timeZone`
+ * equals (or, if skipped entirely, follows) `dateStr`. Unlike zonedLocalToUtc,
+ * this handles DST spring-forward transitions where 00:00 does not exist and
+ * DST fall-back transitions where 00:00 occurs twice.
+ */
+export function startOfLocalDayUtc(dateStr: string, timeZone: string): Date {
+  const dMatch = DATE_PATTERN.exec(dateStr)!
+  const year = Number(dMatch[1])
+  const month = Number(dMatch[2])
+  const day = Number(dMatch[3])
+  const targetSec = Math.floor(Date.UTC(year, month - 1, day, 0, 0, 0, 0) / 1000)
+  let lo = targetSec - 18 * 3600
+  let hi = targetSec + 18 * 3600
+
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2)
+    if (utcDateToLocalDateStr(new Date(mid * 1000), timeZone) >= dateStr) {
+      hi = mid
+    } else {
+      lo = mid + 1
+    }
+  }
+  return new Date(lo * 1000)
 }
 
 /**

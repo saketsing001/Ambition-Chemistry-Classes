@@ -8,6 +8,6 @@ import { DirectoryService } from './directory.service'
   imports: [IdentityModule],
   controllers: [DirectoryController],
   providers: [DirectoryAccess, DirectoryService],
-  exports: [DirectoryService],
+  exports: [DirectoryAccess, DirectoryService],
 })
 export class DirectoryModule {}
