@@ -89,5 +89,6 @@ Run `pnpm --filter api test:identity`. The OTP stress cases and student journey 
 
 - A pending student receives 404. Temporarily removing a synthetic registered account's name produces the documented 503 with no caching. Restoring the name and retrying in the same session returns the original profile.
 - Two guardians authenticate independently by local OTP. A database fixture creates and revokes a link. The linked, unrelated and revoked sessions all receive 403 on student-only profile, registration and selection routes. No guardian registration or retry record is written.
-- The branch passed 25 tests with one file check skipped. The isolated PR #24 build passed all 26.
+- Linked, unrelated and revoked guardian sessions received 403 for the student schedule and staff cancellation routes. The enrolled student retained the lesson and no cancellation event was emitted.
+- The branch passed 27 tests with three skips (#6, #8, #9). The isolated PR #24 build passed 28 with two skips (#8, #9).
 - Guardian-specific reads and revocation enforcement on those reads remain open for #9. Attendance, progress, inbox comparisons and guardian academic write checks require the corresponding APIs and agreed examples. Shared backend verification for #15–#18 remains open.

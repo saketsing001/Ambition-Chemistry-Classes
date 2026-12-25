@@ -132,6 +132,30 @@ module.exports = async function selections(t, { base, db, login, post, loginGran
 
   await require('./registration-access.cjs')(t, { base, db, loginGranted, auth, batchId, studentId, otherId })
 
+  await t.test('guardian links do not grant student schedule or staff cancellation rights', async () => {
+    const guardian = await loginGranted(67, 'GUARDIAN')
+    const unrelated = await loginGranted(68, 'GUARDIAN')
+    const schedule = headers => fetch(base + '/me/sessions?batchId=' + batchId, { headers })
+    const { items } = await (await schedule(other)).json()
+    assert.equal(items.length, 1)
+    const lessonId = items[0].id
+    const link = await db.guardianLink.create({ data: {
+      studentId: otherId, guardianId: guardian.id, relation: 'UNSPECIFIED', verifiedAt: new Date(),
+    } })
+    const denied = async ({ headers }) => {
+      assert.equal((await schedule(headers)).status, 403)
+      assert.equal((await post('/staff/sessions/' + lessonId + '/cancel', {}, headers)).status, 403)
+    }
+    await denied(guardian)
+    await denied(unrelated)
+    await db.guardianLink.update({ where: { id: link.id }, data: { revokedAt: new Date() } })
+    await denied(guardian)
+    assert.deepEqual((await (await schedule(other)).json()).items, items)
+    assert.equal(await db.outboxEvent.count({
+      where: { kind: 'SESSION_CANCELLED', sourceRef: 'session:' + lessonId },
+    }), 0)
+  })
+
   let download
   await t.test('only the enrolled student can download published material after resume', {
     skip: withFiles ? false : 'Requires the private files module from #6',
