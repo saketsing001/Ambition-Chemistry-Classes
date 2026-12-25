@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto')
 const { setTimeout: delay } = require('node:timers/promises')
 const registration = require('../contracts/openapi.json').paths['/students'].post.requestBody.content['application/json'].example
 
-module.exports = async function selections(t, { base, db, login, post, loginTeacher, withFiles }) {
+module.exports = async function selections(t, { base, db, login, post, loginGranted, withFiles }) {
   const path = '/me/selections'
   let auth = await login(60)
   const list = (headers = auth, suffix = '') => fetch(base + path + suffix, { headers })
@@ -153,27 +153,75 @@ module.exports = async function selections(t, { base, db, login, post, loginTeac
     assert.deepEqual(keys.filter(k => k.resourceRef === previous[0].id).map(k => k.key), ['first', 'second'])
   })
 
+  await require('./registration-access.cjs')(t, { base, db, loginGranted, auth, batchId, studentId, otherId })
+
+  await t.test('guardian links do not grant student schedule or staff cancellation rights', async () => {
+    const guardian = await loginGranted(67, 'GUARDIAN')
+    const unrelated = await loginGranted(68, 'GUARDIAN')
+    const schedule = headers => fetch(base + '/me/sessions?batchId=' + batchId, { headers })
+    const { items } = await (await schedule(other)).json()
+    assert.equal(items.length, 1)
+    const lessonId = items[0].id
+    const link = await db.guardianLink.create({ data: {
+      studentId: otherId, guardianId: guardian.id, relation: 'UNSPECIFIED', verifiedAt: new Date(),
+    } })
+    const denied = async ({ headers }) => {
+      assert.equal((await schedule(headers)).status, 403)
+      assert.equal((await post('/staff/sessions/' + lessonId + '/cancel', {}, headers)).status, 403)
+    }
+    await denied(guardian)
+    await denied(unrelated)
+    await db.guardianLink.update({ where: { id: link.id }, data: { revokedAt: new Date() } })
+    await denied(guardian)
+    assert.deepEqual((await (await schedule(other)).json()).items, items)
+    assert.equal(await db.outboxEvent.count({
+      where: { kind: 'SESSION_CANCELLED', sourceRef: 'session:' + lessonId },
+    }), 0)
+  })
+
+  let download
   await t.test('only the enrolled student can download published material after resume', {
     skip: withFiles ? false : 'Requires the private files module from #6',
   }, async () => {
-    const teacher = await loginTeacher()
+    const teacher = await loginGranted(62, 'TEACHER')
     const past = new Date(Date.now() - 1000)
     await db.teachingAssignment.create({ data: { teacherId: teacher.id, batchId, grantedAt: past } })
     const body = Buffer.from('%PDF-1.4\nFictional notes')
     const upload = await fetch(base + '/assets?purpose=MATERIAL', {
       method: 'POST', body,
-      headers: { cookie: teacher.cookie, 'content-type': 'application/pdf', 'idempotency-key': randomUUID() },
+      headers: { ...teacher.headers, 'content-type': 'application/pdf', 'idempotency-key': randomUUID() },
     })
     assert.equal(upload.status, 201)
     const { id: assetId } = await upload.json()
     await db.material.create({ data: {
       assetId, authorId: teacher.id, batchId, publishedAt: past, title: 'Fictional notes',
     } })
-    const download = headers => fetch(base + '/assets/' + assetId + '/content', { headers })
+    download = headers => fetch(base + '/assets/' + assetId + '/content', { headers })
     const allowed = await download(other)
     assert.equal(allowed.status, 200)
     assert.deepEqual(Buffer.from(await allowed.arrayBuffer()), body)
     assert.equal((await download(auth)).status, 404)
+  })
+
+  await t.test('ending a membership removes access without changing the signed-in session', async () => {
+    const previous = await (await list()).json()
+    const sessions = () => fetch(base + '/me/sessions?batchId=' + batchId, { headers: auth })
+    const member = await db.enrollment.create({
+      data: { studentId, batchId, startsAt: new Date(Date.now() - 1000) },
+    })
+    assert.equal(await roster(), 2)
+    assert.deepEqual(await (await list()).json(), [])
+    assert.equal((await save(choice)).status, 409)
+    const active = await sessions()
+    assert.equal(active.status, 200)
+    assert.equal((await active.json()).items.length, 1)
+    if (download) assert.equal((await download(auth)).status, 200)
+    await db.enrollment.update({ where: { id: member.id }, data: { endsAt: new Date() } })
+    assert.equal(await roster(), 1)
+    assert.equal((await sessions()).status, 404)
+    if (download) assert.equal((await download(auth)).status, 404)
+    assert.deepEqual(await (await list()).json(), previous)
+    assert.equal((await save(choice)).status, 200)
   })
 
   await t.test('filters withdrawn or activated choices', async () => {
