@@ -103,13 +103,36 @@ module.exports = async function selections(t, { base, db, login, post, loginGran
     } }), /selection cannot own attendance/i)
   })
 
-  await t.test('resumes through a new OTP session with stable registration and selection records', async () => {
+  await t.test('switches accounts and resumes through a new OTP session with stable registration and selection records', async () => {
     const previous = await (await list()).json()
     assert.equal(previous.length, 1)
+    const profile = headers => fetch(base + '/me/student', { headers })
+    const sessions = headers => fetch(base + '/me/sessions?batchId=' + batchId, { headers })
+    const signedOut = auth
     assert.equal((await post('/auth/logout', {}, auth)).status, 204)
-    assert.equal((await list()).status, 401)
+    for (const request of [profile, list, sessions]) {
+      assert.equal((await request(signedOut)).status, 401)
+    }
+    const switched = await login(63)
+    assert.equal((await profile(switched)).status, 404)
+    assert.equal((await list(switched)).status, 409)
+    const switchedId = await register(switched)
+    assert.notEqual(switchedId, studentId)
+    const switchedProfile = await profile(switched)
+    assert.equal(switchedProfile.status, 200)
+    assert.equal(switchedProfile.headers.get('cache-control'), 'no-store')
+    assert.equal((await switchedProfile.json()).id, switchedId)
+    assert.deepEqual(await (await list(switched)).json(), [])
+    assert.equal((await sessions(switched)).status, 404)
+    assert.equal((await post('/auth/logout', {}, switched)).status, 204)
     await delay(2050) // Wait for the test provider's two-second resend cooldown.
     auth = await login(60)
+    assert.equal((await profile(switched)).status, 401)
+    assert.equal((await profile(signedOut)).status, 401)
+    assert.equal((await (await profile(auth)).json()).id, studentId)
+    assert.equal((await sessions(auth)).status, 404)
+    assert.equal((await sessions(other)).status, 200)
+    assert.deepEqual(await (await list()).json(), previous)
     const replay = await post('/students', registration, { ...auth, 'Idempotency-Key': 'first' })
     assert.equal(replay.status, 200)
     assert.equal((await replay.json()).id, studentId)
