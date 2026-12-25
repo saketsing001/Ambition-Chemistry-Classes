@@ -183,12 +183,14 @@ The platform will have two primary interfaces:
 
 ## 🛠️ Technology Stack
 
+Read the [architecture and tech stack guide](docs/ARCHITECTURE.md) for tool choices, module ownership, API examples and the first integration checklist.
+
 The student and guardian app will share a TypeScript codebase across Android and iOS. Expo provides camera and location modules for attendance and a hosted iOS build option for development from Windows. Use development builds to test native integrations on both platforms. Verify the selected payment SDK's checkout and return flow on physical devices before committing to a gateway.
 
 - **Mobile Application:** React Native with Expo and TypeScript (Android and iOS, planned)
-- **Admin Dashboard:** [To be decided]
-- **Backend:** [To be decided]
-- **Database:** [To be decided]
+- **Admin Dashboard:** Next.js with TypeScript (proposed)
+- **Backend:** NestJS on Node.js (proposed)
+- **Database:** PostgreSQL with Prisma (proposed)
 - **Authentication:** Mobile OTP / JWT
 - **Payment Gateway:** [To be decided]
 - **Notifications:** [To be decided]
