@@ -17,7 +17,7 @@ There are exactly **two interfaces**:
 
 - The pnpm TypeScript workspace contains `backend/` (NestJS on Node.js, Prisma for PostgreSQL), `frontend/mobile/` (Expo and React Native) and `frontend/dashboard/` (Next.js).
 - The starter clients check API health. The [demo database](../docs/DATABASE.md) has fictional records without login credentials. Verify live routes and tests before relying on a documented example.
-- The [roadmap](../docs/PRIORITY_1_ROADMAP.md) defines the current delivery scope. The lifecycles below describe the full product. Batch plan configuration is in P1. Checkout, reminders, exams, financial dashboards and reports are deferred.
+- The [roadmap](../docs/PRIORITY_1_ROADMAP.md) defines the current delivery scope. The lifecycles below describe the full product. Batch management (medium, structured default schedule, fee plans) and `ClassSession` scheduling are in P1 under Ayush (`batches` module). Checkout, reminders, exams, financial dashboards and reports are deferred.
 - For shared changes, check the [handoff](../docs/DEVELOPER_HANDOFF.md) and [proposed ownership](../docs/MODULE_OWNERSHIP.md). Coordinate contracts with the consuming developer. Keep draft decisions separate from approved behavior.
 
 ## Actors and boundaries
