@@ -2,6 +2,9 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { randomBytes, createHmac } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
+const { mkdtemp, rm } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
 require('../prisma/local.cjs')
 const { createApp } = require('../dist/app')
 const { PrismaService } = require('../dist/database/prisma.service')
@@ -31,6 +34,12 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
   process.env.NODE_ENV = 'production'
   assert.throws(() => new AuthConfig().provider())
   process.env.NODE_ENV = 'test'
+  const withFiles = require('node:fs').existsSync(join(__dirname, '../src/modules/files/files.module.ts'))
+  if (withFiles) {
+    const storage = await mkdtemp(join(tmpdir(), 'ambition-registration-'))
+    t.after(() => rm(storage, { recursive: true, force: true }))
+    Object.assign(process.env, { FILE_STORAGE_PROVIDER: 'local', LOCAL_STORAGE_DIR: storage })
+  }
   app = await createApp()
   await app.listen(0, '127.0.0.1')
   const db = app.get(PrismaService)
@@ -150,7 +159,16 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
     await require('./registration-http.cjs')(t, { base, db, login, post, session })
   })
   await t.test('pending batch selections', async t => {
-    await require('./selections-http.cjs')(t, { base, db, login, post })
+    const loginTeacher = async () => {
+      const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(62)).digest('hex')
+      const teacher = await db.account.create({ data: {
+        phoneLookup, verifiedAt: new Date(), grants: { create: { role: 'TEACHER' } },
+      } })
+      const response = await verify(await challenge(62, 'TEACHER'))
+      assert.equal(response.status, 200)
+      return { id: teacher.id, cookie: response.headers.get('set-cookie').split(';')[0] }
+    }
+    await require('./selections-http.cjs')(t, { base, db, login, post, loginTeacher, withFiles })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'
