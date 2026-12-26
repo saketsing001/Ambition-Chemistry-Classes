@@ -29,6 +29,24 @@ function Section({ title, onPress, action = 'View all' }: { title: string; onPre
   </View>
 }
 
+export function StudentHeader({ session, go }: { session?: StudentSession; go: Navigate }) {
+  return (
+    <View style={s.row}>
+      <Image source={require('../assets/ambition-mark.png')} accessible={false} style={{ width: 40, height: 38 }} />
+      <View style={{ flex: 1 }}>
+        <Label size={24} weight={700}>ambition.</Label>
+        <Label size={10} color={c.muted}>CHEMISTRY CLASSES</Label>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={s.control} onPress={() => go('/notifications')}>
+        <View style={s.bell}><Icon name="bell" /></View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" style={s.control} onPress={() => go('/profile')}>
+        <View style={s.avatar}>{session?.name?.trim() ? <Label color={c.deep} weight={700}>{session.name.trim()[0].toUpperCase()}</Label> : <Icon name="user" color={c.deep} />}</View>
+      </Pressable>
+    </View>
+  )
+}
+
 export function Home({ session, go }: { session?: StudentSession; go: Navigate }) {
   const [activeApp, setActiveApp] = useState(true)
   useEffect(() => {
@@ -51,19 +69,7 @@ export function Home({ session, go }: { session?: StudentSession; go: Navigate }
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'
   return <ScrollView contentContainerStyle={{ padding: space.inset, paddingBottom: 32 }}
     refreshControl={session ? <RefreshControl refreshing={!data && !error} onRefresh={retry} /> : undefined}>
-    <View style={s.row}>
-      <Image source={require('../assets/ambition-mark.png')} accessible={false} style={{ width: 40, height: 38 }} />
-      <View style={{ flex: 1 }}>
-        <Label size={24} weight={700}>ambition.</Label>
-        <Label size={10} color={c.muted}>CHEMISTRY CLASSES</Label>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={s.control} onPress={() => go('/notifications')}>
-        <View style={s.bell}><Icon name="bell" /></View>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Profile" style={s.control} onPress={() => go('/profile')}>
-        <View style={s.avatar}>{session?.name?.trim() ? <Label color={c.deep} weight={700}>{session.name.trim()[0].toUpperCase()}</Label> : <Icon name="user" color={c.deep} />}</View>
-      </Pressable>
-    </View>
+    <StudentHeader session={session} go={go} />
     <Label size={12} color={c.muted} style={{ marginTop: 24 }}>
       {now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase()}
     </Label>

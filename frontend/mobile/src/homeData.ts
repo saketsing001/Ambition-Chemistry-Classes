@@ -43,17 +43,58 @@ export async function loadSchedule(session: StudentSession, signal: AbortSignal)
 
 export async function loadHome(session: StudentSession, signal: AbortSignal): Promise<HomeData> {
   const get = studentApi(session, signal)
-  const now = new Date()
-  const from = new Date(now.getTime() - 30 * 86400000)
-  const query = 'from=' + encodeURIComponent(from.toISOString()) + '&until=' + encodeURIComponent(now.toISOString())
   const [schedule, inbox, progress] = await Promise.all([
     loadSchedule(session, signal),
     get<{ items: Notice[] }>('/me/notices'),
-    get<Progress>('/students/' + encodeURIComponent(session.studentId) + '/progress?' + query),
+    loadPeriod(session, signal, Date.now(), 30),
   ])
   return {
     lessons: schedule,
     notices: inbox.items.filter(item => item.kind === 'ANNOUNCEMENT_PUBLISHED'),
     progress,
   }
+}
+
+const day = 86400000
+
+async function loadPeriod(session: StudentSession, signal: AbortSignal, until: number, days: number) {
+  const get = studentApi(session, signal)
+  const from = new Date(until - days * day).toISOString()
+  const end = new Date(until).toISOString()
+  const query = 'from=' + encodeURIComponent(from) + '&until=' + encodeURIComponent(end)
+  const data = await get<Progress & { studentId: string; batchId: string | null; period: { from: string; until: string } }>(
+    '/students/' + encodeURIComponent(session.studentId) + '/progress?' + query,
+  )
+  if (data?.studentId !== session.studentId || data.batchId !== null ||
+      data.period?.from !== from || data.period.until !== end ||
+      !validMetric(data.attendance, data.attendance?.present) ||
+      !validMetric(data.homework, data.homework?.completed)) {
+    throw Error('Invalid progress response')
+  }
+  return { attendance: data.attendance, homework: data.homework }
+}
+
+function validMetric(metric: Metric, count: number) {
+  if (!metric || !Number.isSafeInteger(metric.eligible) || !Number.isSafeInteger(count) ||
+      count < 0 || count > metric.eligible) return false
+  const value = metric.percentage
+  return metric.eligible === 0 ? value === null :
+    typeof value === 'number' && value >= 0 && value <= 100
+}
+
+export type ProgressReport = {
+  total: Progress
+  history: { from: number; until: number; progress: Progress }[]
+}
+
+// Keep the server's weighted totals. Each history point covers a distinct ten-day interval.
+export async function loadProgress(session: StudentSession, signal: AbortSignal): Promise<ProgressReport> {
+  const end = Date.now()
+  const total = await loadPeriod(session, signal, end, 30)
+  const history = await Promise.all([20, 10, 0].map(async offset => {
+    const until = end - offset * day
+    const progress = await loadPeriod(session, signal, until, 10)
+    return { from: until - 10 * day, until, progress }
+  }))
+  return { total, history }
 }

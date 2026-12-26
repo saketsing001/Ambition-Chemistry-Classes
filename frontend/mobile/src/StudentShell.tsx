@@ -1,3 +1,4 @@
+import { ProgressScreen } from './ProgressScreen'
 import { SessionQueries } from './SessionQueries'
 import { Schedule } from './Schedule'
 import { useEffect, useState, type ComponentType } from 'react'
@@ -61,6 +62,7 @@ function Navigator({ session, screens, exit }: Props) {
           <Icon name="back" /><Label>{parent}</Label>
         </Pressable>}
         {Screen && session ? <Screen session={session} go={go} back={back} /> :
+          route === '/progress' ? <ProgressScreen session={session} go={go} /> :
           <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
             <Label accessibilityRole="header" size={26} weight={700}>{titles[route]}</Label>
             <Message text={session ? 'This screen is not available yet.' : 'This screen is unavailable in the student preview.'} />

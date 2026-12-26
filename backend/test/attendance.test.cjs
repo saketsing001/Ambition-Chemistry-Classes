@@ -196,6 +196,27 @@ test('attendance HTTP journey with isolated storage, local OTP and PostgreSQL', 
     }
     await checkProgress(student)
     await checkProgress(admin)
+    // Exercise the mobile client's unfiltered 30-day query and three chart
+    // windows against the same authenticated HTTP API and PostgreSQL rows.
+    const previousBase = process.env.EXPO_PUBLIC_API_URL
+    process.env.EXPO_PUBLIC_API_URL = base
+    try {
+      const { loadProgress } = require('../../frontend/mobile/src/homeData.ts')
+      const session = {
+        role: 'STUDENT', studentId: owner.id,
+        token: student.headers.authorization.slice('Bearer '.length),
+      }
+      const report = await loadProgress(session, AbortSignal.timeout(12000))
+      for (const metric of ['attendance', 'homework']) {
+        assert.equal(report.total[metric].eligible, 2)
+        assert.equal(report.total[metric].percentage, 50)
+        assert.deepEqual(report.history.map(row => row.progress[metric].percentage), [null, null, 50])
+      }
+      await assert.rejects(loadProgress({ ...session, studentId: outsider.id }, AbortSignal.timeout(12000)), /404/)
+    } finally {
+      if (previousBase === undefined) delete process.env.EXPO_PUBLIC_API_URL
+      else process.env.EXPO_PUBLIC_API_URL = previousBase
+    }
     assert.equal((await read(progressPath, other)).status, 404)
     assert.equal((await read(progressPath + '&asOf=2020-01-01', student)).status, 400)
     const half = { eligible: 2, present: 1 }
