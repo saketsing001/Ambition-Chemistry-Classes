@@ -10,6 +10,8 @@ import { FilesModule } from './modules/files/files.module'
 import { IdentityModule } from './modules/identity/identity.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
 import { ProgressModule } from './modules/progress/progress.module'
+import { SelectionsModule } from './modules/selections/selections.module'
+import { StudentsModule } from './modules/students/students.module'
 
 @Controller()
 class HealthController {
@@ -20,7 +22,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule, CourseworkModule, ProgressModule],
+  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule, CourseworkModule, ProgressModule, StudentsModule, SelectionsModule],
   controllers: [HealthController],
 })
 class AppModule {}

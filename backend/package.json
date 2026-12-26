@@ -5,7 +5,7 @@
     "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/main.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test test/health.test.cjs",
+    "test": "pnpm build && node --test test/health.test.cjs test/registration-input.test.cjs",
     "attendance:close": "node --env-file-if-exists=.env -r ts-node/register src/modules/attendance/close-session.ts",
     "test:progress": "node --test test/progress.test.cjs",
     "test:attendance": "pnpm build && node --env-file=.env --test test/attendance.test.cjs",

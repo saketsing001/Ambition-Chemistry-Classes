@@ -2,6 +2,9 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { randomBytes, createHmac } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
+const { mkdtemp, rm } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
 require('../prisma/local.cjs')
 const { createApp } = require('../dist/app')
 const { PrismaService } = require('../dist/database/prisma.service')
@@ -24,16 +27,27 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
   Object.assign(process.env, {
     DATABASE_URL: url.href, NODE_ENV: 'test', OTP_PROVIDER: 'local',
     OTP_INBOX_PORT: '14001', AUTH_SECRET: randomBytes(32).toString('hex'),
+    STUDENT_CONTACT_KEY: randomBytes(32).toString('hex'),
     OTP_RESEND_SECONDS: '2', OTP_MAX_ATTEMPTS: '3', OTP_EXPIRY_SECONDS: '300',
   })
   execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { stdio: 'ignore' })
   process.env.NODE_ENV = 'production'
   assert.throws(() => new AuthConfig().provider())
   process.env.NODE_ENV = 'test'
-  app = await createApp()
-  await app.listen(0, '127.0.0.1')
-  const db = app.get(PrismaService)
-  const base = await app.getUrl() + '/v1'
+  const withFiles = require('node:fs').existsSync(join(__dirname, '../src/modules/files/files.module.ts'))
+  if (withFiles) {
+    const storage = await mkdtemp(join(tmpdir(), 'ambition-registration-'))
+    t.after(() => rm(storage, { recursive: true, force: true }))
+    Object.assign(process.env, { FILE_STORAGE_PROVIDER: 'local', LOCAL_STORAGE_DIR: storage })
+  }
+  let db, base
+  async function startServer() {
+    app = await createApp()
+    await app.listen(0, '127.0.0.1')
+    db = app.get(PrismaService)
+    base = await app.getUrl() + '/v1'
+  }
+  await startServer()
   const inbox = 'http://127.0.0.1:14001/'
   const phone = n => '+120255501' + n
   const post = (path, body, headers = {}) => fetch(base + path, {
@@ -110,6 +124,10 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       }
       const headers = token ? bearer(token) : { cookie: cookie.split(';')[0] }
       assert.equal((await (await session(headers)).json()).role, role)
+      assert.equal((await post('/students', {}, headers)).status, 403)
+      assert.equal((await fetch(base + '/me/student', { headers })).status, 403)
+      assert.equal((await post('/me/selections', {}, headers)).status, 403)
+      assert.equal((await fetch(base + '/me/selections', { headers })).status, 403)
       if (i === 0) await db.roleGrant.updateMany({ where: { accountId: user.id }, data: { revokedAt: new Date() } })
       if (i === 1) await db.authSession.updateMany({ where: { accountId: user.id },
         data: { createdAt: new Date(Date.now()-60000), expiresAt: new Date(Date.now()-1000) } })
@@ -135,6 +153,32 @@ test('identity HTTP integration on disposable local PostgreSQL', async t => {
       assert.equal((await response.json()).error.code, 'AUTH_UNAVAILABLE')
       assert.ok((await db.challenge.findUnique({ where: { id } })).invalidatedAt)
     } finally { provider.send = original }
+  })
+  // Keep the earlier OTP abuse cases out of the student journey's per-IP rate window.
+  await app.close()
+  await startServer()
+  const login = async n => {
+    const response = await verify(await challenge(n))
+    assert.equal(response.status, 200)
+    return bearer((await response.json()).token)
+  }
+  const loginGranted = async (n, role) => {
+    const phoneLookup = createHmac('sha256', process.env.AUTH_SECRET).update('local:phone:' + phone(n)).digest('hex')
+    const { id } = await db.account.create({ data: {
+      phoneLookup, verifiedAt: new Date(), grants: { create: { role } },
+    } })
+    const response = await verify(await challenge(n, role))
+    assert.equal(response.status, 200)
+    const headers = role === 'GUARDIAN' ? bearer((await response.json()).token)
+      : { cookie: response.headers.get('set-cookie').split(';')[0] }
+    return { id, headers }
+  }
+  await t.test('student registration with verified sessions', async t => {
+    const loginGuardian = n => loginGranted(n, 'GUARDIAN')
+    await require('./registration-http.cjs')(t, { base, db, login, loginGuardian, post, session })
+  })
+  await t.test('pending batch selections', async t => {
+    await require('./selections-http.cjs')(t, { base, db, login, post, loginGranted, withFiles })
   })
   await t.test('HTTPS adapter handles success and provider failure using mocked fetch only', async t => {
     process.env.OTP_PROVIDER = 'sms'
