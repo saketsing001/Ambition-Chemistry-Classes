@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 const base = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:4000/v1'
 
-export default function Development({ preview }: { preview: () => void }) {
+export default function Development({ preview, back }: { preview: () => void; back: () => void }) {
   const [status, setStatus] = useState('Checking connection…')
   const [attempt, setAttempt] = useState(0)
 
@@ -35,6 +35,7 @@ export default function Development({ preview }: { preview: () => void }) {
         <Text style={styles.action}>Check again</Text>
       </Pressable>
       {__DEV__ && <Pressable accessibilityRole="button" style={styles.button} onPress={preview}><Text style={styles.action}>Preview student Home</Text></Pressable>}
+      <Pressable accessibilityRole="button" style={styles.button} onPress={back}><Text style={styles.action}>Back to sign in</Text></Pressable>
     </View>
   )
 }
