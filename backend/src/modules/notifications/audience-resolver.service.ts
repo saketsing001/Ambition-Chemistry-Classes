@@ -178,7 +178,7 @@ export class AudienceResolverService {
         where: { id: parsed.assignmentId },
         select: { batchId: true, publishedAt: true, cancelledAt: true },
       })
-      if (!assignment || !assignment.publishedAt || assignment.cancelledAt) return []
+      if (!assignment || !assignment.publishedAt || assignment.publishedAt > now || assignment.cancelledAt) return []
 
       const enrollments = await db.enrollment.findMany({
         where: { batchId: assignment.batchId, ...activeEnrollmentWhere(event.occurredAt) },
@@ -314,7 +314,7 @@ export class AudienceResolverService {
         where: { id: parsed.assignmentId },
         select: { title: true, batchId: true, publishedAt: true, cancelledAt: true },
       })
-      if (!assignment || !assignment.publishedAt || assignment.cancelledAt) return null
+      if (!assignment || !assignment.publishedAt || assignment.publishedAt > now || assignment.cancelledAt) return null
       const student = await db.student.findUnique({
         where: { accountId: actor.accountId },
         select: { id: true },

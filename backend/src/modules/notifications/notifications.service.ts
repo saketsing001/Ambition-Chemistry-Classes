@@ -39,34 +39,7 @@ export class NotificationsService {
    */
   async dispatchEvent(eventIdRaw: string): Promise<{ processed: boolean; createdCount: number }> {
     const eventId = parseUuid(eventIdRaw, 'event ID')
-    return this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM "OutboxEvent" WHERE id = ${eventId}::uuid FOR UPDATE`
-      const event = await tx.outboxEvent.findUnique({ where: { id: eventId } })
-      if (!event || event.processedAt) {
-        return { processed: false, createdCount: 0 }
-      }
-      const now = new Date()
-      const recipients = await this.resolver.resolveRecipients(tx, event, now)
-      let createdCount = 0
-      if (recipients.length > 0) {
-        const result = await tx.notice.createMany({
-          data: recipients.map(recipient => ({
-            eventId: event.id,
-            recipientId: recipient.recipientId,
-            role: recipient.role,
-            grantId: recipient.grantId,
-            createdAt: now,
-          })),
-          skipDuplicates: true,
-        })
-        createdCount = result.count
-      }
-      await tx.outboxEvent.update({
-        where: { id: event.id },
-        data: { processedAt: now, attempts: { increment: 1 } },
-      })
-      return { processed: true, createdCount }
-    })
+    return this.db.$transaction(tx => this.deliverLocked(tx, eventId))
   }
 
   /**
@@ -77,10 +50,17 @@ export class NotificationsService {
     event: { id: string; eventKey: string; kind: string; sourceRef: string; occurredAt: Date },
     now = new Date(),
   ): Promise<number> {
-    await tx.$queryRaw`SELECT id FROM "OutboxEvent" WHERE id = ${event.id}::uuid FOR UPDATE`
-    const current = await tx.outboxEvent.findUnique({ where: { id: event.id } })
-    if (!current || current.processedAt) {
-      return 0
+    return (await this.deliverLocked(tx, event.id, now)).createdCount
+  }
+
+  private async deliverLocked(tx: Prisma.TransactionClient, eventId: string, timestamp?: Date) {
+    await tx.$queryRaw`SELECT id FROM "OutboxEvent" WHERE id = ${eventId}::uuid FOR UPDATE`
+    const current = await tx.outboxEvent.findUnique({ where: { id: eventId } })
+    const now = timestamp ?? new Date()
+    // Another worker may have rescheduled this event while we waited.
+    if (!current || current.processedAt || current.attempts >= MAX_OUTBOX_ATTEMPTS ||
+        current.availableAt > now || current.occurredAt > now) {
+      return { processed: false, createdCount: 0 }
     }
     const recipients = await this.resolver.resolveRecipients(tx, current, now)
     let createdCount = 0
@@ -101,7 +81,7 @@ export class NotificationsService {
       where: { id: current.id },
       data: { processedAt: now, attempts: { increment: 1 } },
     })
-    return createdCount
+    return { processed: true, createdCount }
   }
 
   async processPendingOutbox(limit = 25): Promise<{ processed: number; failed: number }> {
@@ -112,6 +92,7 @@ export class NotificationsService {
         processedAt: null,
         attempts: { lt: MAX_OUTBOX_ATTEMPTS },
         availableAt: { lte: now },
+        occurredAt: { lte: now },
       },
       orderBy: [{ availableAt: 'asc' }, { id: 'asc' }],
       take: bounded,
@@ -130,12 +111,12 @@ export class NotificationsService {
         const errorName = err instanceof Error ? err.name : 'UnknownError'
         console.error(`notifications.dispatch_failed eventId=${row.id} kind=${row.kind} attempt=${nextAttempt} error=${errorName}`)
         await this.db.outboxEvent.updateMany({
-          where: { id: row.id, processedAt: null },
+          where: { id: row.id, processedAt: null, attempts: row.attempts },
           data: {
             attempts: { increment: 1 },
             availableAt: new Date(Date.now() + backoffMs),
           },
-        }).catch(() => {})
+        })
       }
     }
     return { processed, failed }

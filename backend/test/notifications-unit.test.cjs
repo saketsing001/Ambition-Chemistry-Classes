@@ -132,7 +132,7 @@ function createMockDb() {
           ev.availableAt <= where.availableAt.lte &&
           (where.attempts?.lt === undefined || ev.attempts < where.attempts.lt)
         )
-        .slice(0, take),
+        .slice(0, take).map(ev => ({ ...ev })),
       update: async ({ where, data }) => {
         const ev = state.outboxEvents.get(where.id)
         if (!ev) throw new Error('missing event')
@@ -142,7 +142,7 @@ function createMockDb() {
       },
       updateMany: async ({ where, data }) => {
         const ev = state.outboxEvents.get(where.id)
-        if (!ev || (where.processedAt === null && ev.processedAt !== null)) return { count: 0 }
+        if (!ev || ev.attempts !== where.attempts || (where.processedAt === null && ev.processedAt !== null)) return { count: 0 }
         if (data.attempts?.increment) ev.attempts += data.attempts.increment
         if (data.availableAt) ev.availableAt = data.availableAt
         return { count: 1 }
@@ -359,9 +359,17 @@ test('notifications resolution, deduplication, inbox scoping and revocation', as
     await recordOutboxEvents(mockDb, [evInput])
     const ev = [...mockDb.state.outboxEvents.values()].find(e => e.eventKey === evInput.eventKey)
     assignmentEventId = ev.id
+    ev.availableAt = new Date(Date.now() + 60000)
+    assert.equal((await notifications.dispatchEvent(ev.id)).processed, false)
+    ev.availableAt = now
 
     const res = await notifications.dispatchEvent(ev.id)
     assert.deepEqual(res, { processed: true, createdCount: 1 })
+    const assignment = mockDb.state.assignments.find(a => a.id === asgnId)
+    assignment.publishedAt = new Date(Date.now() + 60000)
+    assert.equal((await markRead(studentA, ev.id)).status, 404)
+    assert.ok(!(await (await getInbox(studentA)).json()).items.some(i => i.id === ev.id))
+    assignment.publishedAt = past
     assert.ok((await (await getInbox(studentA)).json()).items.some(i => i.id === assignmentEventId))
     assert.ok(!(await (await getInbox(studentB)).json()).items.some(i => i.id === assignmentEventId))
     assert.ok(!(await (await getInbox(pendingStudent)).json()).items.some(i => i.id === assignmentEventId))
@@ -446,7 +454,7 @@ test('notifications resolution, deduplication, inbox scoping and revocation', as
       id: poisonId, eventKey: 'bad:poison', kind: 'PAYMENT_SUCCEEDED',
       sourceRef: 'payment:1', occurredAt: past, availableAt: past, processedAt: null, attempts: 4,
     })
-    const out = await notifications.processPendingOutbox(Number.NaN)
+    const [out] = await Promise.all([notifications.processPendingOutbox(Number.NaN), notifications.processPendingOutbox()])
     assert.deepEqual(out, { processed: 0, failed: 1 })
     const poison = mockDb.state.outboxEvents.get(poisonId)
     assert.equal(poison.attempts, 5)
