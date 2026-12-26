@@ -88,12 +88,18 @@ test('private files HTTP integration on disposable local PostgreSQL', async t =>
     }
   }
 
-  const batchA = await db.batch.create({
-    data: { name: 'Batch A', level: 'CLASS_12', timing: 'Morning', startsOn: new Date('2026-12-01'), timeZone: 'Asia/Kolkata' },
-  })
-  const batchB = await db.batch.create({
-    data: { name: 'Batch B', level: 'CLASS_11', timing: 'Evening', startsOn: new Date('2026-12-01'), timeZone: 'Asia/Kolkata' },
-  })
+  function createBatch(name, level, hour) {
+    return db.batch.create({
+      data: {
+        name, level, medium: 'ENGLISH', startsOn: new Date('2026-12-01'), timeZone: 'Asia/Kolkata',
+        defaultStartTime: new Date(Date.UTC(1970, 0, 1, hour)),
+        defaultEndTime: new Date(Date.UTC(1970, 0, 1, hour + 1)),
+        defaultWeekdays: ['MON', 'WED', 'FRI'],
+      },
+    })
+  }
+  const batchA = await createBatch('Batch A', 'CLASS_12', 7)
+  const batchB = await createBatch('Batch B', 'CLASS_11', 17)
 
   const adminUser = await makeSession('ADMIN', '50')
   const teacherA = await makeSession('TEACHER', '51')
@@ -111,21 +117,22 @@ test('private files HTTP integration on disposable local PostgreSQL', async t =>
     ],
   })
 
-  async function enroll(accountId, batchId, name) {
+  async function enroll(accountId, batch, name, startsAt = past) {
+    await db.account.update({ where: { id: accountId }, data: { name } })
     const student = await db.student.create({
-      data: { accountId, name, fatherName: 'Fictional Parent', level: 'CLASS_12' },
+      data: { accountId, fatherName: 'Fictional Parent', level: batch.level },
     })
-    const selection = await db.selection.create({ data: { studentId: student.id, batchId, selectedAt: past } })
     const enrollment = await db.enrollment.create({
-      data: { selectionId: selection.id, studentId: student.id, batchId, startsAt: past },
+      data: { studentId: student.id, batchId: batch.id, selectedAt: past, startsAt },
     })
     return { student, enrollment }
   }
 
-  const a1 = await enroll(studentA1.accountId, batchA.id, 'Student A1')
-  await enroll(studentA2.accountId, batchA.id, 'Student A2')
-  await enroll(studentB.accountId, batchB.id, 'Student B')
-  await db.guardianLink.create({ data: { studentId: a1.student.id, guardianId: guardian.accountId, verifiedAt: past } })
+  const a1 = await enroll(studentA1.accountId, batchA, 'Student A1')
+  await enroll(studentA2.accountId, batchA, 'Student A2')
+  await enroll(studentB.accountId, batchB, 'Student B')
+  await enroll(pendingStudent.accountId, batchA, 'Pending student', null)
+  await db.guardianLink.create({ data: { studentId: a1.student.id, guardianId: guardian.accountId, relation: 'OTHER', verifiedAt: past } })
 
   const upload = (user, purpose, mediaType, body, extra = {}) =>
     fetch(`${base}/assets?purpose=${purpose}`, {
@@ -163,7 +170,7 @@ test('private files HTTP integration on disposable local PostgreSQL', async t =>
     assert.ok(att.captureId && att.captureIssuedAt)
 
     const session = await db.classSession.create({
-      data: { batchId: batchA.id, startsAt: past, closesAt: future, locationPolicyVersion: 'v1-test' },
+      data: { batchId: batchA.id, startsAt: past, endsAt: future, closesAt: future, locationPolicyVersion: 'v1-test' },
     })
     await db.attendance.create({
       data: { sessionId: session.id, enrollmentId: a1.enrollment.id, batchId: batchA.id, result: 'PRESENT', evidenceId: att.id },

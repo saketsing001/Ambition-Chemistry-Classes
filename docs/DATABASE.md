@@ -1,6 +1,6 @@
 # Local PostgreSQL and shared demo data
 
-Setup installs six demo tables and 25 Priority 1 tables. Only the demo tables receive seed data. See the [active schema](../backend/prisma/schema.prisma) and [design notes](DATABASE_SCHEMA.md). The migration enables PostgreSQL `btree_gist` to prevent overlapping enrollments. Existing installations should run `pnpm db:migrate` followed by `pnpm check`.
+Setup installs six demo tables and 24 Priority 1 tables. Only the demo tables receive seed data. See the [active schema](../backend/prisma/schema.prisma) and [design notes](DATABASE_SCHEMA.md). Migrations enable PostgreSQL `btree_gist` to prevent overlapping enrollments and non-cancelled class sessions. Existing empty installations should run `pnpm db:migrate` followed by `pnpm check`. If your database already contains `Batch` rows, follow the [explicit backfill procedure](#upgrading-a-populated-batch-table) before migrating.
 
 Each developer runs an independent PostgreSQL 17 container. Use the same Git revision for the same starting IDs, relationships and dates. Local changes stay on your machine.
 
@@ -24,6 +24,35 @@ If pnpm is missing, replace `pnpm` with `npx --yes pnpm@10.34.10`. Setup creates
 | `pnpm db:stop` | Stop PostgreSQL and keep the volume. |
 
 Run `pnpm db:setup` again after pulling new migrations or fixtures. Rerunning is safe for existing rows. It does not synchronize edits or restore modified values.
+
+## Upgrading a populated Batch table
+
+Migration [`202612250004_batch_scheduling`](../backend/prisma/migrations/202612250004_batch_scheduling/migration.sql) runs automatically on empty databases. If a database **already contains `Batch` rows** from `202612250003_p1_v3`, the migration refuses to invent `medium`, `defaultWeekdays`, or schedule times — it aborts atomically until you complete these steps:
+
+1. **Ensure every legacy `Batch.timing` contains exactly one unambiguous 24-hour `HH:MM-HH:MM` range** (with `end > start`). Free-text names (`Morning`), 12-hour markers (`AM`/`PM`/`a.m.`/`p.m.`), single-digit hours (`8:30-09:30`), and multi-range strings (`08:30-09:30,16:00-17:00`) are rejected. Update any flagged rows first (review IDs from the error message or inspect locally):
+
+   ```sql
+   UPDATE "Batch" SET timing = '07:30-08:30' WHERE id = '<batch-uuid>';
+   ```
+
+2. **Create the enums and add/backfill `medium` and `defaultWeekdays` explicitly** for every existing row before running `pnpm db:migrate`:
+
+   ```sql
+   CREATE TYPE "Medium" AS ENUM ('HINDI', 'ENGLISH');
+   CREATE TYPE "Weekday" AS ENUM ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN');
+
+   ALTER TABLE "Batch"
+     ADD COLUMN "medium" "Medium",
+     ADD COLUMN "defaultWeekdays" "Weekday"[];
+
+   -- Set each batch's actual values (1 to 7 weekdays per row; no NULLs allowed).
+   UPDATE "Batch"
+   SET "medium" = 'HINDI',
+       "defaultWeekdays" = ARRAY['MON','WED','FRI']::"Weekday"[]
+   WHERE id = '<batch-uuid>';
+   ```
+
+3. **Run `pnpm db:migrate` followed by `pnpm check`.** The migration preserves your backfilled `medium` and `defaultWeekdays` values, extracts exact hours and minutes into `defaultStartTime`/`defaultEndTime`, backfills any legacy `ClassSession.endsAt` to `startsAt + 60 minutes`, adds the GiST overlap exclusion constraints, and drops legacy `Batch.timing`.
 
 ## Manual staff provisioning
 

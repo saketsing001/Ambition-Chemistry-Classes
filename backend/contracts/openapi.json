@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.2.0"
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -333,7 +333,25 @@
     "/batches": {
       "get": {
         "operationId": "listAvailableBatches",
-        "description": "Development catalogue example. No enrollment or student data.",
+        "description": "Public catalogue of active (unarchived) paid batches that have at least one active fee plan. Excludes private roster, student and staff data. BREAKING in 0.4.0: free-text `timing` replaced with `medium`, `defaultStartTime`, `defaultEndTime`, `defaultWeekdays` and `endsOn`.",
+        "parameters": [
+          {
+            "name": "classLevel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ClassLevel"
+            }
+          },
+          {
+            "name": "medium",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Medium"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Available batches",
@@ -342,43 +360,1677 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "id",
-                      "name",
-                      "classLevel"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "classLevel": {
-                        "type": "string",
-                        "enum": [
-                          "11th",
-                          "12th",
-                          "Dropper"
-                        ]
-                      }
-                    }
+                    "$ref": "#/components/schemas/BatchSummary"
                   }
                 },
                 "example": [
                   {
-                    "id": "sample-a",
-                    "name": "Chemistry A",
-                    "classLevel": "11th"
-                  },
-                  {
-                    "id": "sample-b",
-                    "name": "Chemistry B",
-                    "classLevel": "12th"
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Chemistry Morning A",
+                    "classLevel": "11th",
+                    "medium": "ENGLISH",
+                    "defaultStartTime": "07:00",
+                    "defaultEndTime": "08:00",
+                    "defaultWeekdays": [
+                      "MON",
+                      "TUE",
+                      "WED",
+                      "THU",
+                      "FRI",
+                      "SAT"
+                    ],
+                    "startsOn": "2027-01-11",
+                    "endsOn": null,
+                    "timeZone": "Asia/Kolkata"
                   }
                 ]
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/batches/{id}": {
+      "get": {
+        "operationId": "getAvailableBatch",
+        "description": "Public batch detail with structured schedule and currently offered fee plans. Archived batches or batches without an active fee plan return 404. Excludes private roster, student and staff data.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found, archived, or missing an active fee plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches": {
+      "post": {
+        "operationId": "createStaffBatch",
+        "description": "Admin only. Creates a batch with structured default schedule, medium, optional ending date, and optional initial one-time and/or installment fee plans. Batches without an active plan stay hidden from the public catalogue until a plan is added. Supports Idempotency-Key replay verified against grantId, fingerprint and expiry.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBatchDetail"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Batch created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBatchDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or fee plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Admin role required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}": {
+      "patch": {
+        "operationId": "updateStaffBatch",
+        "description": "Admin only. Updates batch metadata, structured default schedule, archive state, or publishes new fee plan versions (retiring the prior active version of the same kind without rewriting historical terms).",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBatchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBatchDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or fee plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Admin role required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency conflict or batch date/timezone change conflicts with existing scheduled or historical sessions (BATCH_DATES_CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}/sessions/bulk": {
+      "post": {
+        "operationId": "bulkGenerateBatchSessions",
+        "description": "Admin (any batch) or actively assigned Teacher. Atomically generates ClassSession occurrences for a date range (max 62 days), matching weekdays, excluding holiday dates and skipping dates outside the batch start/end bounds. Rejects the entire transaction with 409 if any session overlaps an existing non-cancelled batch or teacher session. Back-to-back sessions are allowed. Supports Idempotency-Key replay.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkGenerateSessionsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkGenerateSessionsResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Sessions generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkGenerateSessionsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or no matching sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Batch archived, schedule conflict, or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}/sessions": {
+      "get": {
+        "operationId": "listStaffBatchSessions",
+        "description": "Admin (any batch) or actively assigned Teacher. Lists scheduled sessions for a batch with optional date-range filters interpreted in the batch time zone.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeCancelled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffBatchSession",
+        "description": "Admin (any batch) or actively assigned Teacher. Creates one non-overlapping ClassSession occurrence (multiple classes per batch per day allowed when non-overlapping). Back-to-back sessions are allowed.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSession"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Batch archived, schedule conflict, or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sessions/{id}": {
+      "patch": {
+        "operationId": "updateStaffSession",
+        "description": "Admin (any batch) or actively assigned Teacher (returns 404 for unassigned batches). Reschedules time, updates attendance close window, or updates assigned teacher. Rejects closed, cancelled, or attendance-bearing sessions with 409 SESSION_LOCKED. Emits SESSION_RESCHEDULED outbox event when startsAt or endsAt changes.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Session locked, schedule conflict, batch archived, or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sessions/{id}/cancel": {
+      "post": {
+        "operationId": "cancelStaffSession",
+        "description": "Admin (any batch) or actively assigned Teacher (returns 404 for unassigned batches). Soft-cancels a session without deleting history. Rejects closed or attendance-bearing sessions with 409 SESSION_LOCKED. Emits one SESSION_CANCELLED outbox event in the same transaction; repeated cancellation is idempotent.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Session locked or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/sessions": {
+      "get": {
+        "operationId": "listMySessions",
+        "description": "Student only. Returns sessions covered by activated enrollment periods (startsAt <= session.startsAt and endsAt is null or session.startsAt < endsAt). Pending and withdrawn selections (startsAt is null) grant no access ([] on list, 404 when filtering by batchId). Future enrollments see sessions starting on/after their startsAt. Expired enrollments return [] on default upcoming reads (from = now) and 404 with batchId, while explicit historical from/until queries return only sessions within the expired enrollment period. Date-only query params are interpreted in UTC. Guardians, teachers and admins receive 403.",
+        "security": [
+          {
+            "mobileSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "includeCancelled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Upcoming enrolled batch schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentSessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Student role required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not enrolled in requested batchId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/students": {
+      "get": {
+        "operationId": "listStaffStudents",
+        "description": "Admin (all registered students) or Teacher (only students with ACTIVE enrollments in actively assigned batches; pending, withdrawn, upcoming and expired students are excluded). Scope is applied before search, filters, counts and pagination. Admin search matches name, email, and exact E.164 mobile via HMAC phoneLookup; Teacher search matches name only and returns email as null. Sorted deterministically by registeredAt DESC, id DESC with keyset cursor pagination. When multiple enrollments exist in scope, each student appears once with primary status precedence: ACTIVE > UPCOMING > PENDING > EXPIRED > WITHDRAWN > REGISTERED. Fee data is omitted.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "classLevel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ClassLevel"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EnrollmentStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated student directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryStudentPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000501",
+                      "name": "Aarav Sharma",
+                      "classLevel": "11th",
+                      "email": "aarav@example.test",
+                      "registeredAt": "2027-01-02T10:00:00.000Z",
+                      "enrollmentStatus": "ACTIVE",
+                      "batch": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Chemistry Morning A",
+                        "classLevel": "11th",
+                        "medium": "ENGLISH"
+                      }
+                    }
+                  ],
+                  "nextCursor": null,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Student/Guardian denied, or Teacher filtering an unassigned batchId)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/students/{id}": {
+      "get": {
+        "operationId": "getStaffStudentProfile",
+        "description": "Admin (any registered student) or Teacher (only students with an ACTIVE enrollment in an actively assigned batch; returns 404 for pending, withdrawn, upcoming, expired, or unrelated students). Returns student details, active verified guardian links only (revoked links excluded), and scoped enrollment history (ACTIVE assigned-batch enrollments only for Teachers). Omits credentials, internal verification fields, raw phone hashes/ciphertexts, protected addresses, proposed guardian contacts, and financial/exam history. Teachers do not receive email, dateOfBirth, schoolName, proposedGuardianName, or guardian email.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized student profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfile"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000501",
+                  "name": "Aarav Sharma",
+                  "classLevel": "11th",
+                  "fatherName": "Rajesh Sharma",
+                  "email": "aarav@example.test",
+                  "dateOfBirth": "2010-05-12",
+                  "schoolName": "Sample Public School",
+                  "proposedGuardianName": "Rajesh Sharma",
+                  "registeredAt": "2027-01-02T10:00:00.000Z",
+                  "enrollmentStatus": "ACTIVE",
+                  "currentBatch": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Chemistry Morning A",
+                    "classLevel": "11th",
+                    "medium": "ENGLISH"
+                  },
+                  "guardians": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000601",
+                      "guardianAccountId": "00000000-0000-4000-8000-000000000602",
+                      "name": "Rajesh Sharma",
+                      "relation": "FATHER",
+                      "email": "parent@example.test"
+                    }
+                  ],
+                  "enrollments": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000701",
+                      "status": "ACTIVE",
+                      "batch": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Chemistry Morning A",
+                        "classLevel": "11th",
+                        "medium": "ENGLISH",
+                        "defaultStartTime": "07:00",
+                        "defaultEndTime": "08:00",
+                        "defaultWeekdays": [
+                          "MON",
+                          "WED",
+                          "FRI"
+                        ],
+                        "startsOn": "2027-01-04",
+                        "endsOn": null,
+                        "timeZone": "Asia/Kolkata"
+                      },
+                      "selectedAt": "2027-01-02T10:05:00.000Z",
+                      "closedAt": "2027-01-02T10:10:00.000Z",
+                      "startsAt": "2027-01-04T00:00:00.000Z",
+                      "endsAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid student ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Student/Guardian denied)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Student not found or outside teacher scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}/roster": {
+      "get": {
+        "operationId": "getStaffBatchRoster",
+        "description": "Admin (any batch) or actively assigned Teacher (403 otherwise). Returns batch summary and a paginated list of strictly ACTIVE enrollments only (startsAt <= now and endsAt is null or endsAt > now; closedAt does not exclude activated memberships). Pending, withdrawn, expired and upcoming enrollments are excluded from both items and total. Sorted deterministically by startsAt DESC, enrollmentId DESC.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active enrolled batch roster",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchRosterPage"
+                },
+                "example": {
+                  "batch": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Chemistry Morning A",
+                    "classLevel": "11th",
+                    "medium": "ENGLISH",
+                    "defaultStartTime": "07:00",
+                    "defaultEndTime": "08:00",
+                    "defaultWeekdays": [
+                      "MON",
+                      "WED",
+                      "FRI"
+                    ],
+                    "startsOn": "2027-01-04",
+                    "endsOn": null,
+                    "timeZone": "Asia/Kolkata"
+                  },
+                  "items": [
+                    {
+                      "enrollmentId": "00000000-0000-4000-8000-000000000701",
+                      "studentId": "00000000-0000-4000-8000-000000000501",
+                      "name": "Aarav Sharma",
+                      "classLevel": "11th",
+                      "email": "aarav@example.test",
+                      "enrolledAt": "2027-01-04T00:00:00.000Z",
+                      "endsAt": null
+                    }
+                  ],
+                  "nextCursor": null,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch ID, query parameter or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Directory service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/batches/{id}/attendance": {
+      "get": {
+        "operationId": "getStaffBatchAttendance",
+        "description": "Admin (any batch) or actively assigned Teacher (403 otherwise). Returns per-session attendance roster and totals for a local calendar date in the batch time zone. Keeps UNMARKED strictly distinct from ABSENT. Cancelled sessions return state CANCELLED with zero totals and empty students. Never exposes evidenceId, photos, or GPS coordinates.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch attendance by date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBatchAttendance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch ID or date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/students/{id}/attendance": {
+      "get": {
+        "operationId": "getStudentAttendance",
+        "description": "Student (own), verified linked Guardian (revoked links denied with 404), Admin, or Teacher (strictly ACTIVE enrollments in actively assigned batches; 404 otherwise). Returns non-cancelled eligible sessions and period totals, keeping UNMARKED distinct from ABSENT. Date-only from/until values use the batch time zone when batchId is provided, otherwise UTC. Never exposes photos, evidenceId, or GPS coordinates.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated attendance history and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentAttendanceHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameter or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (e.g. Teacher filtering an unassigned batchId)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Student/batch not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/announcements": {
+      "post": {
+        "operationId": "createStaffAnnouncement",
+        "description": "Admin only. Atomically validates target studentIds (max 200) and unarchived batchIds (max 50), deduplicates overlapping targets for distinctActiveAudienceCount (union of all validated direct studentIds plus ACTIVE members of targeted batchIds; Account.disabledAt handling is confirmed with #10), persists Announcement + StudentTarget + BatchTarget + AuditEntry + one ANNOUNCEMENT_PUBLISHED OutboxEvent (no PII). Recipient resolution and Notice delivery belong to #10. Supports Idempotency-Key verified against grantId, fingerprint and expiry.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Announcement created and outbox event queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or target ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Admin role required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           }
@@ -628,6 +2280,17 @@
     }
   },
   "components": {
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        }
+      }
+    },
     "securitySchemes": {
       "mobileSession": {
         "type": "http",
@@ -640,6 +2303,1288 @@
       }
     },
     "schemas": {
+      "ClassLevel": {
+        "type": "string",
+        "enum": [
+          "11th",
+          "12th",
+          "Dropper"
+        ]
+      },
+      "Medium": {
+        "type": "string",
+        "enum": [
+          "HINDI",
+          "ENGLISH"
+        ]
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "MON",
+          "TUE",
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ]
+      },
+      "TimeOfDay": {
+        "type": "string",
+        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      },
+      "PlanKind": {
+        "type": "string",
+        "enum": [
+          "ONE_TIME",
+          "INSTALLMENT"
+        ]
+      },
+      "PlanPart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "amountPaise",
+          "dueOn"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "amountPaise": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "FeePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "totalPaise",
+          "parts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalPaise": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$"
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/PlanPart"
+            }
+          }
+        }
+      },
+      "FeePlanInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "totalPaise",
+          "parts"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind"
+          },
+          "totalPaise": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$"
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/PlanPart"
+            }
+          }
+        }
+      },
+      "BatchSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "medium",
+          "defaultStartTime",
+          "defaultEndTime",
+          "defaultWeekdays",
+          "startsOn",
+          "endsOn",
+          "timeZone"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "defaultStartTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultEndTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultWeekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "BatchDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "medium",
+          "defaultStartTime",
+          "defaultEndTime",
+          "defaultWeekdays",
+          "startsOn",
+          "endsOn",
+          "timeZone",
+          "plans"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "defaultStartTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultEndTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultWeekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeePlan"
+            }
+          }
+        }
+      },
+      "StaffBatchDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "medium",
+          "defaultStartTime",
+          "defaultEndTime",
+          "defaultWeekdays",
+          "startsOn",
+          "endsOn",
+          "timeZone",
+          "archivedAt",
+          "plans"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "defaultStartTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultEndTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultWeekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeePlan"
+            }
+          }
+        }
+      },
+      "CreateBatchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "classLevel",
+          "medium",
+          "defaultStartTime",
+          "defaultEndTime",
+          "defaultWeekdays",
+          "startsOn",
+          "timeZone"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "defaultStartTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultEndTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultWeekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "plans": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/FeePlanInput"
+            }
+          }
+        }
+      },
+      "UpdateBatchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "defaultStartTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultEndTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "defaultWeekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "plans": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/FeePlanInput"
+            }
+          }
+        }
+      },
+      "StaffSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "batchId",
+          "teacherId",
+          "startsAt",
+          "endsAt",
+          "closesAt",
+          "rescheduledAt",
+          "closedAt",
+          "cancelledAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rescheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "StaffSessionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batchId",
+          "timeZone",
+          "items"
+        ],
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffSession"
+            }
+          }
+        }
+      },
+      "BulkGenerateSessionsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "weekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "excludeDates": {
+            "type": "array",
+            "maxItems": 62,
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "startTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "endTime": {
+            "$ref": "#/components/schemas/TimeOfDay"
+          },
+          "attendanceCloseOffsetMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "BulkGenerateSessionsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batchId",
+          "createdCount",
+          "skippedOutOfRangeDates",
+          "skippedHolidayDates",
+          "sessions"
+        ],
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedOutOfRangeDates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedHolidayDates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffSession"
+            }
+          }
+        }
+      },
+      "CreateSessionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "startsAt",
+          "endsAt"
+        ],
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateSessionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "StudentSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "batchId",
+          "batchName",
+          "classLevel",
+          "medium",
+          "startsAt",
+          "endsAt",
+          "closesAt",
+          "timeZone",
+          "cancelledAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchName": {
+            "type": "string"
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "StudentSessionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentSession"
+            }
+          }
+        }
+      },
+      "EnrollmentStatus": {
+        "type": "string",
+        "enum": [
+          "REGISTERED",
+          "PENDING",
+          "WITHDRAWN",
+          "UPCOMING",
+          "ACTIVE",
+          "EXPIRED"
+        ]
+      },
+      "GuardianRelation": {
+        "type": "string",
+        "enum": [
+          "FATHER",
+          "MOTHER",
+          "OTHER",
+          "UNSPECIFIED"
+        ]
+      },
+      "EnrollmentBriefBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "medium"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Medium"
+          }
+        }
+      },
+      "DirectoryStudentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "email",
+          "registeredAt",
+          "enrollmentStatus",
+          "batch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enrollmentStatus": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "batch": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentBriefBatch"
+              }
+            ]
+          }
+        }
+      },
+      "DirectoryStudentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryStudentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "GuardianSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "guardianAccountId",
+          "name",
+          "relation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardianAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StudentEnrollmentRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "batch",
+          "selectedAt",
+          "closedAt",
+          "startsAt",
+          "endsAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "WITHDRAWN",
+              "UPCOMING",
+              "ACTIVE",
+              "EXPIRED"
+            ]
+          },
+          "batch": {
+            "$ref": "#/components/schemas/BatchSummary"
+          },
+          "selectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "StudentProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "classLevel",
+          "fatherName",
+          "email",
+          "registeredAt",
+          "enrollmentStatus",
+          "currentBatch",
+          "guardians",
+          "enrollments"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "fatherName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "schoolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposedGuardianName": {
+            "type": "string",
+            "nullable": true
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enrollmentStatus": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "currentBatch": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentBriefBatch"
+              }
+            ]
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianSummary"
+            }
+          },
+          "enrollments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentEnrollmentRecord"
+            }
+          }
+        }
+      },
+      "RosterStudentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enrollmentId",
+          "studentId",
+          "name",
+          "classLevel",
+          "email",
+          "enrolledAt",
+          "endsAt"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "BatchRosterPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch",
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchSummary"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterStudentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AttendanceStatus": {
+        "type": "string",
+        "enum": [
+          "PRESENT",
+          "ABSENT",
+          "UNMARKED"
+        ]
+      },
+      "AttendanceTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eligible",
+          "present",
+          "absent",
+          "unmarked"
+        ],
+        "properties": {
+          "eligible": { "type": "integer", "minimum": 0 },
+          "present": { "type": "integer", "minimum": 0 },
+          "absent": { "type": "integer", "minimum": 0 },
+          "unmarked": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "StaffBatchAttendanceStudent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enrollmentId",
+          "studentId",
+          "name",
+          "status",
+          "recordedAt"
+        ],
+        "properties": {
+          "enrollmentId": { "type": "string", "format": "uuid" },
+          "studentId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/AttendanceStatus" },
+          "recordedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "StaffBatchSessionAttendance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "startsAt",
+          "endsAt",
+          "closesAt",
+          "closedAt",
+          "cancelledAt",
+          "state",
+          "totals",
+          "students"
+        ],
+        "properties": {
+          "sessionId": { "type": "string", "format": "uuid" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "closesAt": { "type": "string", "format": "date-time" },
+          "closedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "cancelledAt": { "type": "string", "format": "date-time", "nullable": true },
+          "state": { "type": "string", "enum": ["CANCELLED", "CLOSED", "OPEN"] },
+          "totals": { "$ref": "#/components/schemas/AttendanceTotals" },
+          "students": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StaffBatchAttendanceStudent" }
+          }
+        }
+      },
+      "StaffBatchAttendance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch",
+          "date",
+          "timeZone",
+          "sessions"
+        ],
+        "properties": {
+          "batch": { "$ref": "#/components/schemas/BatchSummary" },
+          "date": { "type": "string", "format": "date" },
+          "timeZone": { "type": "string" },
+          "sessions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StaffBatchSessionAttendance" }
+          }
+        }
+      },
+      "StudentAttendanceItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "batchId",
+          "batchName",
+          "startsAt",
+          "endsAt",
+          "closedAt",
+          "status",
+          "recordedAt"
+        ],
+        "properties": {
+          "sessionId": { "type": "string", "format": "uuid" },
+          "batchId": { "type": "string", "format": "uuid" },
+          "batchName": { "type": "string" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "closedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "status": { "$ref": "#/components/schemas/AttendanceStatus" },
+          "recordedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "StudentAttendanceHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "studentId",
+          "batchId",
+          "items",
+          "nextCursor",
+          "totals"
+        ],
+        "properties": {
+          "studentId": { "type": "string", "format": "uuid" },
+          "batchId": { "type": "string", "format": "uuid", "nullable": true },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StudentAttendanceItem" }
+          },
+          "nextCursor": { "type": "string", "nullable": true },
+          "totals": { "$ref": "#/components/schemas/AttendanceTotals" }
+        }
+      },
+      "CreateAnnouncementInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "body"
+        ],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "body": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "studentIds": {
+            "type": "array",
+            "maxItems": 200,
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "batchIds": {
+            "type": "array",
+            "maxItems": 50,
+            "items": { "type": "string", "format": "uuid" }
+          }
+        }
+      },
+      "AnnouncementResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "body",
+          "studentTargetCount",
+          "batchTargetCount",
+          "distinctActiveAudienceCount",
+          "createdAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "studentTargetCount": { "type": "integer", "minimum": 0 },
+          "batchTargetCount": { "type": "integer", "minimum": 0 },
+          "distinctActiveAudienceCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Deduplicated count of all directly targeted studentIds (regardless of enrollment status) unioned with ACTIVE members of targeted batchIds. Does not filter Account.disabledAt; final recipient filtering belongs to #10."
+          },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "ChallengeInput": {
         "type": "object",
         "additionalProperties": false,

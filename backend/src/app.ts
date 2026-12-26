@@ -1,6 +1,9 @@
 import 'reflect-metadata'
 import { Controller, Get, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
+import { AnnouncementsModule } from './modules/announcements/announcements.module'
+import { BatchesModule } from './modules/batches/batches.module'
+import { DirectoryModule } from './modules/directory/directory.module'
 import { FilesModule } from './modules/files/files.module'
 import { IdentityModule } from './modules/identity/identity.module'
 
@@ -12,7 +15,10 @@ class HealthController {
   }
 }
 
-@Module({ imports: [IdentityModule, FilesModule], controllers: [HealthController] })
+@Module({
+  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule],
+  controllers: [HealthController],
+})
 class AppModule {}
 
 export async function createApp() {

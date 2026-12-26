@@ -29,11 +29,11 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 - Select a batch and enroll after successful payment.
 
 #### 2. Batch Management
-- Create, update, and manage batches.
-- Configure batch name, class, timing, starting date, and fees.
+- Create, update, and manage batches (morning and evening batches are separate batches, even for the same class level).
+- Configure batch name, class, medium (`HINDI` / `ENGLISH`), structured default start/end time, teaching weekdays, starting date, optional ending date, and fees.
 - Configure one-time and installment payment plans.
-- View batch-wise enrolled students.
-- Track student enrollment counts.
+- Generate monthly class schedules (`ClassSession`) by date range, weekdays, and excluded holidays; add non-overlapping extra sessions; and reschedule or cancel individual sessions without deleting history.
+- View batch-wise enrolled students and student enrollment counts.
 
 #### 6. Student Management
 - Complete registered student directory.
