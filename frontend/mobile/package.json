@@ -6,6 +6,7 @@
     "dev": "expo start",
     "test:home": "node --test test/home.test.cjs",
     "test:records": "node --test test/records.test.cjs",
+    "test:coursework": "node --test test/coursework.test.cjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
