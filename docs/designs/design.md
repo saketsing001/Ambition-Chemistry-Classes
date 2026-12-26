@@ -16,6 +16,8 @@ Follow the design specifications in this document alongside the Figma reference.
 
 If direct Figma inspection is unavailable, follow the documented design specifications without inventing new visual styles.
 
+For mobile and dashboard UI, follow the [frontend server state rules](../../AGENTS.md#frontend-server-state). Use TanStack Query v5 for client-side API data and mutations. Keep purely visual interactions local.
+
 ## 2. Visual identity
 
 Premium, bright, restrained, modern academic UI for offline chemistry coaching. Warm-white canvas, deep ink typography, bold royal-blue focal cards and meaningful pastel accents. Use editorial headings, prominent numbers, intentional whitespace, compact bento grids and grouped lists. One dominant feature/action per task region; vary hierarchy rather than repeating identical cards. Keep the interface lightweight. No glassmorphism, neon, heavy shadows, arbitrary gradients, ornamental fonts, giant illustrations, stock photos, or generic AI UI imagery. No second theme without approval.

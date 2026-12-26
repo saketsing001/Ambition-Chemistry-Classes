@@ -5,6 +5,8 @@ description: Build or review Next.js staff UI in frontend/dashboard, including b
 
 # Staff dashboard
 
+Follow the [frontend server state rules](../../../AGENTS.md#frontend-server-state). Use TanStack Query v5 for client-side API reads and writes. Keep each server-rendered request's private cache isolated when hydrating queries.
+
 Start with the [design guide](../../../docs/designs/design.md) and [staff handoff](../../../docs/DEVELOPER_HANDOFF.md#frontend-build-and-verification). Use approved web frames. Flag missing layouts to Ayush instead of adapting a phone screen by guesswork.
 
 - Map each view and action to the [staff permissions](../../SECURITY.md). Test direct navigation with an unauthorized role and a different batch. The API must enforce scope independently.

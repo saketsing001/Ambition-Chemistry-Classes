@@ -5,6 +5,8 @@ description: Build or review the Expo and React Native client in frontend/mobile
 
 # Mobile client
 
+Follow the [frontend server state rules](../../../AGENTS.md#frontend-server-state). Use TanStack Query v5 for all client-side API reads and writes, including new screens and changes to existing flows.
+
 Follow the [design guide](../../../docs/designs/design.md) and use the [screen mapping](../../../docs/DEVELOPER_HANDOFF.md#frontend-build-and-verification) for the assigned screens. PDF pages and Figma frame numbers differ. Flag missing designs to Ayush.
 
 - Preserve the approved tab order. Attendance opens from Home. Keep guardian routes within the same app and separate from student actions. An inactive Fees tab does not imply checkout scope.
