@@ -2312,6 +2312,222 @@
         }
       }
     },
+    "/students/{id}/progress": {
+      "get": {
+        "operationId": "getStudentProgress",
+        "description": "Own, linked guardian or authorized staff history for [from, until). Use timestamps with offsets. Server sets asOf. Attendance counts closed eligible sessions. Null percentage means no eligible records. Homework counts published, non-cancelled assignments due during enrollment by asOf. Only completed work counts toward the percentage.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Individual progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "studentId",
+                    "batchId",
+                    "period",
+                    "attendance",
+                    "homework"
+                  ],
+                  "properties": {
+                    "studentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "batchId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "period": {
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "until",
+                        "asOf"
+                      ],
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "until": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "asOf": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "attendance": {
+                      "type": "object",
+                      "required": [
+                        "eligible",
+                        "present",
+                        "absent",
+                        "percentage"
+                      ],
+                      "properties": {
+                        "eligible": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "present": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "absent": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "percentage": {
+                          "type": "number",
+                          "nullable": true,
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      }
+                    },
+                    "homework": {
+                      "type": "object",
+                      "required": [
+                        "eligible",
+                        "completed",
+                        "percentage"
+                      ],
+                      "properties": {
+                        "eligible": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "completed": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "percentage": {
+                          "type": "number",
+                          "nullable": true,
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "combined": {
+                    "summary": "One of two attended and one of two completed",
+                    "value": {
+                      "studentId": "00000000-0000-4000-8000-000000000001",
+                      "batchId": null,
+                      "period": {
+                        "from": "2026-07-01T00:00:00Z",
+                        "until": "2026-08-01T00:00:00Z",
+                        "asOf": "2026-08-02T00:00:00Z"
+                      },
+                      "attendance": {
+                        "eligible": 2,
+                        "present": 1,
+                        "absent": 1,
+                        "percentage": 50
+                      },
+                      "homework": {
+                        "eligible": 2,
+                        "completed": 1,
+                        "percentage": 50
+                      }
+                    }
+                  },
+                  "noCoursework": {
+                    "value": {
+                      "studentId": "00000000-0000-4000-8000-000000000001",
+                      "batchId": null,
+                      "period": {
+                        "from": "2026-07-01T00:00:00Z",
+                        "until": "2026-08-01T00:00:00Z",
+                        "asOf": "2026-08-02T00:00:00Z"
+                      },
+                      "attendance": {
+                        "eligible": 2,
+                        "present": 1,
+                        "absent": 1,
+                        "percentage": 50
+                      },
+                      "homework": {
+                        "eligible": 0,
+                        "completed": 0,
+                        "percentage": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, identifier or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Outside permitted scope"
+          },
+          "404": {
+            "description": "Student unavailable to viewer"
+          }
+        }
+      }
+    },
     "/students/{id}/attendance": {
       "get": {
         "operationId": "getStudentAttendance",

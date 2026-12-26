@@ -162,8 +162,42 @@ test('attendance HTTP journey with isolated storage, local OTP and PostgreSQL', 
     assert.equal(items.filter(row => row.status === 'PRESENT').length, 1)
     assert.equal(items.filter(row => row.status === 'ABSENT').length, 1)
   })
+  const admin = await signIn(84, 'ADMIN')
+  const progressPath = '/students/' + owner.id + '/progress?' + new URLSearchParams({
+    batchId, from: at(-180).toISOString(), until: at(90).toISOString(),
+  })
+  async function checkProgress(viewer) {
+    const response = await read(progressPath, viewer)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const progress = await response.json()
+    assert.deepEqual(progress.attendance, { eligible: 2, present: 1, absent: 1, percentage: 50 })
+    assert.deepEqual(progress.homework, { eligible: 2, completed: 1, percentage: 50 })
+    assert.equal(progress.period.from, at(-180).toISOString())
+  }
+
   await t.test('progress uses closed eligible sessions and checks guardian scope every time', async () => {
     const period = { batchId, from: at(-180), until: at(90), asOf: new Date() }
+    const before = await read(progressPath, student)
+    assert.deepEqual((await before.json()).homework, { eligible: 0, completed: 0, percentage: null })
+    for (const completed of [true, false]) {
+      const work = await db.assignment.create({ data: {
+        batchId, authorId: admin.actor.accountId, title: 'Practice', instructions: 'Solve the questions',
+        publishedAt: at(-120), dueAt: at(-30),
+      } })
+      const asset = await db.asset.create({ data: {
+        ownerId: student.actor.accountId, purpose: 'SUBMISSION', storageKey: 'submission/' + work.id + '.pdf',
+        mediaType: 'application/pdf', bytes: 100n, validatedAt: at(-70),
+      } })
+      await db.submission.create({ data: {
+        batchId, assignmentId: work.id, enrollmentId: enrollment.id, assetId: asset.id, submittedAt: at(-60),
+        ...(completed ? { completedAt: at(-10), reviewerId: admin.actor.accountId } : {}),
+      } })
+    }
+    await checkProgress(student)
+    await checkProgress(admin)
+    assert.equal((await read(progressPath, other)).status, 404)
+    assert.equal((await read(progressPath + '&asOf=2020-01-01', student)).status, 400)
     const half = { eligible: 2, present: 1 }
     assert.deepEqual(await counts.forStudent(student.actor, owner.id, period), half)
     assert.deepEqual(await counts.forStudent(student.actor, owner.id, { ...period, until: at(-90) }),
@@ -173,23 +207,27 @@ test('attendance HTTP journey with isolated storage, local OTP and PostgreSQL', 
       studentId: owner.id, guardianId: guardian.actor.accountId, relation: 'OTHER', verifiedAt: at(-1),
     } })
     assert.deepEqual(await counts.forStudent(guardian.actor, owner.id, period), half)
+    await checkProgress(guardian)
     await db.guardianLink.update({ where: { id: link.id }, data: { revokedAt: new Date() } })
+    assert.equal((await read(progressPath, guardian)).status, 404)
     await assert.rejects(counts.forStudent(guardian.actor, owner.id, period), e => e.getStatus() === 404)
   })
   await t.test('staff counts exclude cancelled sessions and recheck teaching assignments', async () => {
     const teacher = await signIn(83, 'TEACHER')
-    const admin = await signIn(84, 'ADMIN')
     const period = { batchId, from: at(-180), until: at(90), asOf: new Date() }
     const expected = { eligible: 2, present: 1 }
     assert.deepEqual(await counts.forStudent(admin.actor, owner.id, period), expected)
     const teacherCounts = () => counts.forStudent(teacher.actor, owner.id, period)
     await assert.rejects(teacherCounts(), e => e.getStatus() === 403)
+    assert.equal((await read(progressPath, teacher)).status, 403)
     const assignment = await db.teachingAssignment.create({
       data: { teacherId: teacher.actor.accountId, batchId, grantedAt: at(-1) },
     })
     assert.deepEqual(await teacherCounts(), expected)
+    await checkProgress(teacher)
     await db.teachingAssignment.update({ where: { id: assignment.id }, data: { revokedAt: new Date() } })
     await assert.rejects(teacherCounts(), e => e.getStatus() === 403)
+    assert.equal((await read(progressPath, teacher)).status, 403)
   })
   await t.test('internal closure command can safely replay a closed session', () => {
     const output = execFileSync(process.execPath, ['dist/modules/attendance/close-session.js', missed.id], {
