@@ -16,6 +16,8 @@
     "test:notifications": "pnpm build && node --env-file=.env --test test/notifications.test.cjs",
     "test:coursework:unit": "pnpm build && node --test test/coursework-unit.test.cjs",
     "test:coursework": "pnpm build && node --env-file=.env --test test/coursework.test.cjs",
+    "test:issue18:unit": "pnpm build && node --test test/issue-18-unit.test.cjs",
+    "test:issue18": "pnpm build && node --env-file=.env --test test/issue-18.test.cjs",
     "auth:local": "node --env-file=.env prisma/local-auth.cjs",
     "db:check": "prisma validate && prisma generate",
     "db:migrate": "node --env-file-if-exists=.env prisma/local.cjs && prisma migrate deploy",
