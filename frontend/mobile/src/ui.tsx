@@ -2,8 +2,9 @@ import { Pressable, Text, View, type TextProps } from 'react-native'
 import Svg, { Path, Circle } from 'react-native-svg'
 
 export const colors = {
+  red: '#FCE5E5', redInk: '#963737', greenInk: '#185B42',
   ink: '#19243D', muted: '#475467', royal: '#3457D5', deep: '#203BA5', surface: '#FFFFFF',
-  canvas: '#FAF9F6', blue: '#E8EEFF', amber: '#FFF2D6', sage: '#DDEFE4', violet: '#EFEAFB', line: '#DAE0EB',
+  canvas: '#FAF9F6', blue: '#E8EEFF', amber: '#FFF2D6', amberInk: '#805512', sage: '#DDEFE4', violet: '#EFEAFB', line: '#DAE0EB',
 }
 export const space = { small: 8, gap: 12, inset: 20, section: 24 }
 export function Label({ size = 14, weight = 600, color = colors.ink, style, ...props }:
@@ -44,9 +45,21 @@ export function Button({ label, onPress, inverse = false }: { label: string; onP
   })}><Label color={inverse ? colors.deep : colors.surface}>{label}</Label></Pressable>
 }
 
-export function Message({ text, retry }: { text: string; retry?: () => void }) {
-  return <View style={{ gap: 12, padding: 16, backgroundColor: colors.surface, borderRadius: 16 }}>
-    <Label accessibilityLiveRegion="polite" color={colors.muted}>{text}</Label>
+export function Message({ text, retry, tone = 'neutral' }: {
+  text: string
+  retry?: () => void
+  tone?: 'neutral' | 'error' | 'success'
+}) {
+  const bg = tone === 'error' ? colors.red : tone === 'success' ? colors.sage : colors.surface
+  const fg = tone === 'error' ? colors.redInk : tone === 'success' ? colors.greenInk : colors.muted
+  return <View style={{ gap: 12, padding: 16, backgroundColor: bg, borderRadius: 16 }}>
+    <Label
+      accessibilityRole={tone === 'error' ? 'alert' : undefined}
+      accessibilityLiveRegion="polite"
+      color={fg}
+    >
+      {text}
+    </Label>
     {retry && <Button label="Try again" onPress={retry} />}
   </View>
 }

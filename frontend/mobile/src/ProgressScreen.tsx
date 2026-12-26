@@ -1,9 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { StudentHeader } from './Home'
-import { loadProgress, type Progress, type ProgressReport, type StudentSession } from './homeData'
+import { loadProgress, withTimeout, type Progress, type ProgressReport, type StudentSession } from './homeData'
 import type { Navigate } from './navigation'
 import { colors as c, Label, Message, space } from './ui'
 
@@ -84,49 +85,27 @@ export function ProgressSummary({ report }: { report: ProgressReport }) {
   </>
 }
 
-type Result = { session: StudentSession; report?: ProgressReport; error?: string }
-
 export function ProgressScreen({ session, go }: { session?: StudentSession; go: Navigate }) {
-  const [result, setResult] = useState<Result>()
-  const [attempt, setAttempt] = useState(0)
-  const retry = () => setAttempt(n => n + 1)
+  const [active, setActive] = useState(AppState.currentState !== 'background')
   useEffect(() => {
-    if (!session) return
-    let request: AbortController | undefined
-    let timer: ReturnType<typeof setTimeout>
-    function stop() {
-      clearTimeout(timer)
-      request?.abort()
-      request = undefined
-    }
-    function refresh(active: boolean, user: StudentSession) {
-      stop()
-      setResult(undefined)
-      if (!active) return
-      const controller = new AbortController()
-      request = controller
-      timer = setTimeout(() => controller.abort(), 12000)
-      loadProgress(user, controller.signal).then(report => {
-        if (request === controller) setResult({ session: user, report })
-      }).catch(error => {
-        if (request !== controller) return
-        controller.abort()
-        setResult({ session: user, error: ['401','403','404'].includes(error.message)
-          ? 'Progress unavailable. Check your student account.' : 'Could not load progress. Check your connection.' })
-      }).finally(() => { if (request === controller) clearTimeout(timer) })
-    }
-    refresh(AppState.currentState !== 'background', session)
-    const listener = AppState.addEventListener('change', state => refresh(state === 'active', session))
-    return () => { listener.remove(); stop() }
-  }, [session, attempt])
-  const current = result?.session === session ? result : undefined
+    const listener = AppState.addEventListener('change', state => setActive(state === 'active'))
+    return () => listener.remove()
+  }, [])
+  const query = useQuery({
+    queryKey: ['progress', session?.role, session?.studentId, 'last-30-days', active],
+    enabled: !!session && active,
+    queryFn: ({ signal }) => withTimeout(signal, timed => loadProgress(session!, timed)),
+  })
+  const retry = () => { if (session && active) void query.refetch() }
+  const error = query.error && (['401', '403', '404'].includes(query.error.message)
+    ? 'Progress unavailable. Check your student account.' : 'Could not load progress. Check your connection.')
   return <ScrollView contentContainerStyle={styles.page}
-    refreshControl={session ? <RefreshControl refreshing={!current} onRefresh={retry} /> : undefined}>
+    refreshControl={session ? <RefreshControl refreshing={query.isFetching} onRefresh={retry} /> : undefined}>
     <StudentHeader session={session} go={go} />
     <Label accessibilityRole="header" size={28} weight={700}>Academic Progress</Label>
     {!session ? <Message text="Sign in to see your attendance and homework progress." /> :
-      current?.error ? <Message text={current.error} retry={retry} /> :
-        current?.report ? <ProgressSummary report={current.report} /> : <Message text="Loading progress…" />}
+      error ? <Message text={error} retry={retry} /> :
+        query.data ? <ProgressSummary report={query.data} /> : <Message text="Loading progress…" />}
   </ScrollView>
 }
 

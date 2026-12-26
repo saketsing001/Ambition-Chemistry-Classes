@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { AppState, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { loadHome, type HomeData, type StudentSession } from './homeData'
+import { withTimeout, loadHome, type HomeData, type StudentSession } from './homeData'
 import type { Navigate } from './navigation'
 import { ActivityRow, ProgressRing, Button, colors as c, Flask, Icon, Label, Message, space } from './ui'
 
@@ -47,33 +48,21 @@ export function StudentHeader({ session, go }: { session?: StudentSession; go: N
 }
 
 export function Home({ session, go }: { session?: StudentSession; go: Navigate }) {
-  const [result, setResult] = useState<{ session: StudentSession; data: HomeData }>()
-  const data = result?.session === session ? result?.data : undefined
   const [activeApp, setActiveApp] = useState(true)
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') setResult(undefined)
       setActiveApp(state === 'active')
     })
     return () => subscription.remove()
   }, [])
-  const [attempt, refresh] = useState(0)
-  const [error, setError] = useState('')
-  const retry = () => refresh(n => n + 1)
-  useEffect(() => {
-    if (!session || !activeApp) return
-    let active = true
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 12000)
-    setError('')
-    setResult(undefined)
-    loadHome(session, controller.signal).then(value => { if (active) setResult({ session, data: value }) })
-      .catch(reason => {
-        if (active) setError(['401', '403', '404'].includes(reason.message)
-          ? 'Access unavailable. Check your student account.' : 'Could not load your classes. Check your connection.')
-      }).finally(() => clearTimeout(timeout))
-    return () => { active = false; clearTimeout(timeout); controller.abort() }
-  }, [session, attempt, activeApp])
+  const query = useQuery({
+    queryKey: ['home', session?.studentId, activeApp], enabled: !!session && activeApp,
+    queryFn: ({ signal }) => withTimeout(signal, timed => loadHome(session!, timed)),
+  })
+  const data = query.isError ? undefined : query.data
+  const retry = () => { void query.refetch() }
+  const error = !query.error ? '' : ['401', '403', '404'].includes(query.error.message)
+    ? 'Access unavailable. Check your student account.' : 'Could not load your classes. Check your connection.'
   const lesson = data?.lessons[0]
   const progress = data?.progress
   const now = new Date()

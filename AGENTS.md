@@ -9,6 +9,12 @@
 - Inspect the working tree with `git status --short`. Preserve unrelated changes.
 - Check the root README and package scripts. The workspace contains a health endpoint and development clients. Product features remain planned.
 
+## Frontend server state
+
+- Use TanStack Query v5 (`@tanstack/react-query`) for all new or updated client-side server state in both the mobile app and staff dashboard. Use queries for reads and mutations for writes. Keep API calls in query or mutation functions or their service helpers. Avoid parallel fetch effects and duplicate state for server data.
+- Scope private caches to the authenticated session. Include the relevant role, student, batch, period and filters in query keys. Keep credentials and sensitive evidence out of keys. Cancel stale requests and clear affected private data on logout, account changes or access revocation.
+- After successful writes, update or invalidate affected queries. Require explicit retries for sensitive writes. Keep transient UI state such as input drafts, selected dates and camera controls local.
+
 ## Keep the task focused
 
 - Match the requested issue to the [developer handoff](docs/DEVELOPER_HANDOFF.md). Use the relevant project skill for the code or workflow being changed. A backend endpoint for a mobile screen needs the backend skill. A documentation edit or Git operation usually needs no project skill.
