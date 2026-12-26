@@ -41,6 +41,21 @@ export class SessionsController {
     return result
   }
 
+  @Post('staff/batches/:id/sessions/cancel')
+  @UseGuards(AuthGuard)
+  @Roles(Role.ADMIN, Role.TEACHER)
+  async cancelSelected(
+    @CurrentUser() user: Principal,
+    @Param('id') batchId: string,
+    @Body() body: unknown,
+    @Headers('idempotency-key') rawKey: string | string[] | undefined,
+    @Res({ passthrough: true }) res: ServerResponse,
+  ) {
+    res.setHeader('Cache-Control', 'no-store')
+    res.statusCode = 200
+    return this.sessions.cancelSelected(user, batchId, body, parseIdempotencyKey(rawKey))
+  }
+
   @Get('staff/batches/:id/sessions')
   @UseGuards(AuthGuard)
   @Roles(Role.ADMIN, Role.TEACHER)

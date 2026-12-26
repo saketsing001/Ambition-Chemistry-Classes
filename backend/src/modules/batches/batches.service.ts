@@ -1,3 +1,5 @@
+import { createBatchTeacherAssignments, parseTeacherIds } from '../staff-teachers/teaching-assignments'
+import { parseExcludeDates, SessionsService, validateScheduleRange } from './sessions.service'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../../database/prisma.service'
 import { Level, Medium, PlanKind, Prisma, Weekday } from '../../generated/prisma/client'
@@ -85,6 +87,8 @@ type NormalizedCreate = {
   endsOnStr: string | null
   timeZone: string
   plans: NormalizedPlan[]
+  teacherIds: string[]
+  initialSchedule?: { from?: string; until: string; excludeDates: string[] }
 }
 
 type NormalizedUpdate = {
@@ -216,6 +220,8 @@ function parseCreateInput(body: unknown): NormalizedCreate {
     'endsOn',
     'timeZone',
     'plans',
+    'teacherIds',
+    'initialSchedule',
   ])
   const name = parseTrimmedString(body.name, 120, 'name')
   const { classLevel, level } = parseClassLevel(body.classLevel)
@@ -239,6 +245,24 @@ function parseCreateInput(body: unknown): NormalizedCreate {
   }
   const timeZone = parseTimeZone(body.timeZone)
   const plans = body.plans === undefined ? [] : parsePlans(body.plans)
+  const teacherIds = body.teacherIds === undefined ? [] : parseTeacherIds(body.teacherIds)
+  let initialSchedule: NormalizedCreate['initialSchedule']
+  if (body.initialSchedule !== undefined) {
+    const schedule = body.initialSchedule
+    if (!isPlainObject(schedule)) fail(400, 'INVALID_INPUT', 'Invalid initial schedule.')
+    assertAllowedKeys(schedule, ['from', 'until', 'excludeDates'])
+    const from = schedule.from === undefined ? startsOn.str : parseDateOnly(schedule.from, 'initialSchedule.from').str
+    const until = parseDateOnly(schedule.until, 'initialSchedule.until').str
+    validateScheduleRange(from, until)
+    if (from < startsOn.str || (endsOnStr && until > endsOnStr)) {
+      fail(400, 'INVALID_INPUT', 'The initial schedule must fall within the batch dates.')
+    }
+    const excludeDates = parseExcludeDates(schedule.excludeDates)
+    if (excludeDates.some(date => date < from || date > until)) {
+      fail(400, 'INVALID_INPUT', 'Holidays must fall within the initial schedule.')
+    }
+    initialSchedule = { ...(from !== startsOn.str && { from }), until, excludeDates }
+  }
   return {
     name,
     level,
@@ -255,6 +279,8 @@ function parseCreateInput(body: unknown): NormalizedCreate {
     endsOnStr,
     timeZone,
     plans,
+    teacherIds,
+    initialSchedule,
   }
 }
 
@@ -389,7 +415,7 @@ function toStaffBatchDetail(batch: BatchWithPlans): StaffBatchDetailDto {
 
 @Injectable()
 export class BatchesService {
-  constructor(private db: PrismaService) {}
+  constructor(private db: PrismaService, private sessions: SessionsService) {}
 
   async listAvailable(classLevel?: string, mediumParam?: string): Promise<BatchSummaryDto[]> {
     const level = classLevel === undefined ? undefined : parseClassLevel(classLevel).level
@@ -451,6 +477,8 @@ export class BatchesService {
       endsOn: input.endsOnStr,
       timeZone: input.timeZone,
       plans: serializePlansForHash(input.plans),
+      ...(input.teacherIds.length > 0 && { teacherIds: input.teacherIds }),
+      ...(input.initialSchedule && { initialSchedule: input.initialSchedule }),
     })
 
     return this.db.$transaction(async tx => {
@@ -492,6 +520,17 @@ export class BatchesService {
         },
         include: activePlansInclude,
       })
+
+      if (input.teacherIds.length) {
+        await createBatchTeacherAssignments(tx, created.id, input.teacherIds, actor.accountId, now)
+      }
+      if (input.initialSchedule) {
+        await this.sessions.generateInTransaction(tx, actor, created, now, {
+          from: input.initialSchedule.from ?? input.startsOnStr,
+          to: input.initialSchedule.until,
+          excludeDates: input.initialSchedule.excludeDates,
+        })
+      }
 
       await tx.auditEntry.create({
         data: {

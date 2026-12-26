@@ -11,6 +11,8 @@ import { IdentityModule } from './modules/identity/identity.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
 import { ProgressModule } from './modules/progress/progress.module'
 import { SelectionsModule } from './modules/selections/selections.module'
+import { StaffOverviewModule } from './modules/staff-overview/staff-overview.module'
+import { StaffTeachersModule } from './modules/staff-teachers/staff-teachers.module'
 import { StudentsModule } from './modules/students/students.module'
 
 @Controller()
@@ -22,7 +24,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule, CourseworkModule, ProgressModule, StudentsModule, SelectionsModule],
+  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, StaffOverviewModule, StaffTeachersModule, FilesModule, AttendanceModule, NotificationsModule, CourseworkModule, ProgressModule, StudentsModule, SelectionsModule],
   controllers: [HealthController],
 })
 class AppModule {}

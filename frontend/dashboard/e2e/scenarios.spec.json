@@ -1,0 +1,243 @@
+{
+  "suite": "ambition-dashboard-e2e",
+  "branch": "feature/20-modern-sidebar-dashboard",
+  "otpProvider": "local",
+  "disposableDbPattern": "^ambition_auth_test_[0-9a-f]{16}$",
+  "viewports": [
+    { "name": "desktop-1440", "width": 1440, "height": 960 },
+    { "name": "laptop-1280", "width": 1280, "height": 800 },
+    { "name": "tablet-768", "width": 768, "height": 1024 },
+    { "name": "mobile-390", "width": 390, "height": 844 }
+  ],
+  "scenarios": [
+    {
+      "id": "AUTH-01",
+      "title": "Signed-out visitor redirected from every staff route without open redirect",
+      "type": "real-integration",
+      "context": "anon",
+      "routes": ["/", "/batches", "/students", "/attendance", "/progress", "/announcements", "/login?next=//example.invalid"],
+      "assertions": [
+        "Signed-out root redirects to /login before hydration. Deep links preserve a safe relative return path.",
+        "Rejects protocol-relative //example.invalid next parameter",
+        "Zero staff content flashed or leaked in DOM"
+      ],
+      "screenshots": ["desktop-1440", "mobile-390"]
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Fresh Admin and Teacher sign-in via LocalInbox on production build",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/login", "/"],
+      "assertions": [
+        "POST /v1/auth/challenges returns challengeId and expiresAt",
+        "POST /v1/auth/verify succeeds with OTP fetched from LocalInbox",
+        "HttpOnly session cookie persists across full reload on production build",
+        "No OTP, bearer token, or secret stored in localStorage/sessionStorage/URL",
+        "Admin sees Announcements nav; Teacher does not"
+      ],
+      "screenshots": ["desktop-1440", "mobile-390"]
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Wrong-role Student and Guardian denied staff dashboard",
+      "type": "real-integration",
+      "context": "student,guardian",
+      "routes": ["/login", "/"],
+      "assertions": [
+        "Student and Guardian never enter dashboard screens",
+        "Zero cached admin/teacher records visible",
+        "Generic auth failure messaging without enumeration"
+      ]
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Logout revokes session and browser Back never restores private views",
+      "type": "real-integration",
+      "context": "admin",
+      "routes": ["/students", "/login"],
+      "assertions": [
+        "POST /v1/auth/logout returns 204",
+        "GET /v1/me/session returns 401 afterwards",
+        "Browser Back redirects to /login without displaying cached student rows"
+      ]
+    },
+    {
+      "id": "OVR-01",
+      "title": "Overview renders authorized KPIs, upcoming hero, 6-week chart, today classes, and announcements",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/"],
+      "assertions": [
+        "No 'Design preview', 'Sample data', or role switcher controls",
+        "Sidebar order: Overview, Batches, Students, Attendance, Progress, Announcements (admin only)",
+        "Paired bar chart has accessible names and text/table alternative",
+        "No fabricated room names, topics, or hardcoded screenshot numbers"
+      ],
+      "screenshots": ["desktop-1440", "laptop-1280", "tablet-768", "mobile-390"]
+    },
+    {
+      "id": "BAT-01",
+      "title": "Admin batch create, edit, archive, and restore with decimal paise plans",
+      "type": "real-integration",
+      "context": "admin",
+      "routes": ["/batches", "/batches/:id"],
+      "assertions": [
+        "Admins select teachers, preview class dates and skip holidays. Saving persists batch access and the initial timetable together.",
+        "POST /v1/staff/batches stores decimal string paise plans without float math",
+        "Double-click / retry with same Idempotency-Key creates exactly one batch",
+        "Edit warns that default changes do not rewrite existing sessions",
+        "Archive hides batch from active/public list; restore returns it after reload"
+      ],
+      "screenshots": ["desktop-1440", "mobile-390"]
+    },
+    {
+      "id": "BAT-02",
+      "title": "Monthly bulk schedule generation with holiday exclusion and reload persistence",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/batches/:id"],
+      "assertions": [
+        "Bulk Jan 1-31 MON/WED/FRI excluding 2027-01-13 creates 11 sessions",
+        "skippedOutOfRangeDates=1 and skippedHolidayDates=1 reported accurately",
+        "Full page reload matches GET /v1/staff/batches/:id/sessions"
+      ],
+      "screenshots": ["desktop-1440", "laptop-1280", "tablet-768"]
+    },
+    {
+      "id": "BAT-03",
+      "title": "Extra session, back-to-back allowed, overlap conflict, reschedule, and cancel",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/batches/:id"],
+      "assertions": [
+        "Back-to-back adjacent slot succeeds",
+        "Overlapping batch slot surfaces 409 BATCH_SCHEDULE_CONFLICT",
+        "Overlapping teacher slot across two batches surfaces 409 TEACHER_SCHEDULE_CONFLICT",
+        "Reschedule updates startsAt/endsAt and persists across reload",
+        "Cancel marks cancelledAt, preserves row, and persists across reload",
+        "Locked/closed/attendance-bearing session rejects edit/cancel with 409"
+      ]
+    },
+    {
+      "id": "DIR-01",
+      "title": "Directory search, combined filters, cursor pagination, and cursor reset",
+      "type": "real-integration",
+      "context": "admin",
+      "routes": ["/students", "/students/:id"],
+      "assertions": [
+        "Filters by classLevel, batchId, status, and search work server-side",
+        "Cursor pagination yields zero duplicates/skips with consistent server total",
+        "Changing any filter resets cursor to first page",
+        "Student detail hides raw protected/encrypted fields"
+      ],
+      "screenshots": ["desktop-1440", "laptop-1280", "tablet-768", "mobile-390"]
+    },
+    {
+      "id": "DIR-02",
+      "title": "Roster counts exclude pending/expired and retain active closedAt enrollments",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/batches/:id"],
+      "assertions": [
+        "Aarav Fifty (closedAt set, active) IS counted and listed",
+        "Pranav Pending and Eshan Expired are NOT counted as enrolled",
+        "Teacher A gets email: null and cannot probe email/phone"
+      ]
+    },
+    {
+      "id": "ATT-01",
+      "title": "Batch attendance distinguishes PRESENT, ABSENT, UNMARKED, CANCELLED, and IST boundary",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/attendance"],
+      "assertions": [
+        "Dec 10 shows closed, cancelled (totals=0), and open (unmarked) sessions",
+        "2026-12-10T19:00:00Z appears under Dec 11 IST, not Dec 10",
+        "No evidenceId, storageKey, captureId, latitude, or longitude leaked",
+        "View is strictly read-only"
+      ],
+      "screenshots": ["desktop-1440", "laptop-1280", "mobile-390"]
+    },
+    {
+      "id": "PRG-01",
+      "title": "Progress displays two 50% metrics plus distinct 0% vs unavailable",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/progress", "/students/:id"],
+      "assertions": [
+        "Aarav Fifty: attendance 1/2 (50%), homework 1/2 (50%)",
+        "Zara Zero: attendance 0/2 (0%), homework 0/2 (0%) — NOT unavailable",
+        "Uma Unavail (Admin): attendance null, homework null — NOT 0%",
+        "Values match GET /v1/students/:id/progress exactly for same period"
+      ],
+      "screenshots": ["desktop-1440", "mobile-390"]
+    },
+    {
+      "id": "ANN-01",
+      "title": "Admin announcement overlapping audiences, idempotent retry, and Teacher denial",
+      "type": "real-integration",
+      "context": "admin,teacherA",
+      "routes": ["/announcements"],
+      "assertions": [
+        "Overlapping batchIds + duplicate studentIds deduplicated by server",
+        "Idempotent retry produces single announcement record",
+        "Conflicting payload with same key returns 409",
+        "UI distinguishes accepted publication from external delivery",
+        "Teacher A gets 403 / AccessDeniedState on /announcements"
+      ],
+      "screenshots": ["desktop-1440"]
+    },
+    {
+      "id": "CWK-01",
+      "title": "Teacher coursework publish, submission list, and completion toggle (if UI available)",
+      "type": "real-integration",
+      "conditional": "Requires Phase 2/3 coursework UI tab on /batches/:id",
+      "context": "teacherA",
+      "routes": ["/batches/:id"],
+      "assertions": [
+        "Assignment/material publish uses Idempotency-Key",
+        "Failed upload preserves state without double publishing",
+        "Marking completion persists across reload and updates student progress"
+      ]
+    },
+    {
+      "id": "REV-01",
+      "title": "Mid-session teacher assignment revocation clears cached private views",
+      "type": "real-integration",
+      "context": "teacherA",
+      "routes": ["/batches/:id", "/attendance", "/students/:id"],
+      "assertions": [
+        "After revoking TeachingAssignment.revokedAt in DB, next read returns 403/404",
+        "Previously visible student/attendance rows disappear immediately",
+        "No unauthorized stale cache survives reload or tab switch"
+      ]
+    },
+    {
+      "id": "A11Y-01",
+      "title": "Keyboard-only navigation, focus restoration, and zero overflow across viewports",
+      "type": "real-integration",
+      "context": "admin",
+      "routes": ["/", "/batches/:id", "/students", "/attendance", "/progress"],
+      "assertions": [
+        "Visible focus rings on interactive elements",
+        "Modal and mobile drawer close on Escape and restore focus to trigger",
+        "Tabs support ArrowLeft/ArrowRight navigation",
+        "document.documentElement.scrollWidth <= window.innerWidth at all 4 viewports",
+        "Zero uncaught pageerror or unexpected console errors"
+      ]
+    },
+    {
+      "id": "NET-01",
+      "title": "Failed network request preserves form input and retries cleanly",
+      "type": "mocked-fault-injection",
+      "context": "admin",
+      "routes": ["/batches", "/announcements"],
+      "assertions": [
+        "Simulated 503 response renders recoverable error state",
+        "Entered form fields remain intact",
+        "Explicit user Retry succeeds after fault cleared without duplicate rows"
+      ]
+    }
+  ]
+}

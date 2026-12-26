@@ -1,0 +1,432 @@
+/* Announcements — Design 1 Modern Sidebar Dashboard styles.
+ * Uses centralized tokens from app/globals.css. No arbitrary hex scattering.
+ */
+
+.amb-ann-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.amb-ann-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid #b8ddc8;
+  background: var(--bg-sage);
+  color: var(--text-sage);
+}
+
+.amb-ann-banner-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.amb-ann-banner-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.amb-ann-banner-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-sage);
+}
+
+.amb-ann-banner-desc {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.amb-ann-banner-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.amb-ann-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid #c8e3d3;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-ann-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-blue);
+  color: var(--text-on-tint);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.amb-ann-note-icon {
+  flex-shrink: 0;
+  color: var(--text-blue);
+  margin-top: 1px;
+}
+
+.amb-ann-title-cell {
+  min-width: 220px;
+  max-width: 380px;
+}
+
+.amb-ann-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.amb-ann-row-preview {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.amb-ann-target-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.amb-ann-meta-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.amb-ann-nowrap {
+  white-space: nowrap;
+}
+
+/* Composer Modal */
+.amb-ann-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.amb-ann-counter-row {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-top: -12px;
+}
+
+.amb-ann-counter-row--limit {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.amb-ann-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-metric);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.amb-ann-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.amb-ann-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.amb-ann-section-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.amb-ann-batch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  max-height: 196px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.amb-ann-batch-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-ann-batch-option:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.amb-ann-batch-option--selected {
+  border-color: var(--brand-primary);
+  background: var(--bg-blue);
+}
+
+.amb-ann-batch-checkbox {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.amb-ann-batch-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.amb-ann-batch-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.amb-ann-batch-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selected chips */
+.amb-ann-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.amb-ann-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #c6d4fb;
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.amb-ann-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.amb-ann-chip-remove {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: rgba(52, 87, 213, 0.12);
+  color: var(--text-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.amb-ann-chip-remove:hover {
+  background: rgba(52, 87, 213, 0.22);
+}
+
+/* Student search results */
+.amb-ann-student-results {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.amb-ann-student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.amb-ann-student-row:last-child {
+  border-bottom: none;
+}
+
+.amb-ann-student-copy {
+  min-width: 0;
+}
+
+.amb-ann-student-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amb-ann-student-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Audience review summary */
+.amb-ann-audience-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amb-ann-audience-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-ann-audience-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* Error alert inside modal */
+.amb-ann-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #ecc6c6;
+  background: var(--bg-error);
+  color: var(--text-error);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Review step */
+.amb-ann-review-card {
+  padding: 16px;
+  border-radius: var(--radius-metric);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amb-ann-review-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.amb-ann-review-title {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.amb-ann-review-body {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.amb-ann-detail-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.amb-ann-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 639px) {
+  .amb-ann-banner {
+    flex-direction: column;
+  }
+
+  .amb-ann-batch-grid {
+    grid-template-columns: 1fr;
+  }
+}

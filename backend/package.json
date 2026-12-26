@@ -22,6 +22,7 @@
     "auth:local": "node --env-file=.env prisma/local-auth.cjs",
     "db:check": "prisma validate && prisma generate",
     "db:migrate": "node --env-file-if-exists=.env prisma/local.cjs && prisma migrate deploy",
+    "db:seed:dashboard": "node --env-file-if-exists=.env -r ts-node/register prisma/seed-dashboard.ts",
     "db:seed": "prisma generate && prisma db seed"
   },
   "dependencies": {

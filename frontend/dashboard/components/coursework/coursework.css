@@ -1,0 +1,331 @@
+/* Coursework — Design 1 Modern Sidebar Dashboard styles.
+ * Uses centralized tokens from app/globals.css.
+ */
+
+.amb-cw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.amb-cw-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amb-cw-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.amb-cw-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.amb-cw-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-cw-item:last-child {
+  border-bottom: none;
+}
+
+.amb-cw-item:hover {
+  background: var(--bg-subtle);
+}
+
+.amb-cw-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.amb-cw-item-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.amb-cw-item-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.amb-cw-item-desc {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.amb-cw-item-meta {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-cw-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+/* Private upload widget */
+.amb-cw-upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-metric);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-blue);
+}
+
+.amb-cw-upload-box--error {
+  border-color: #d98f8f;
+  background: var(--bg-error);
+}
+
+.amb-cw-upload-box--uploaded {
+  border-style: solid;
+  border-color: #b8ddc8;
+  background: var(--bg-sage);
+}
+
+.amb-cw-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amb-cw-upload-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.amb-cw-upload-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.amb-cw-upload-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-on-tint);
+  line-height: 1.4;
+}
+
+.amb-cw-upload-error-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-error);
+  line-height: 1.4;
+}
+
+.amb-cw-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.amb-cw-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Deadline grid in publish assignment modal */
+.amb-cw-deadline-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.amb-cw-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #ecc6c6;
+  background: var(--bg-error);
+  color: var(--text-error);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.amb-cw-counter-row {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-top: -10px;
+}
+
+.amb-cw-counter-row--limit {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.amb-cw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.amb-cw-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* Right-side accessible drawer for assignment submissions */
+.amb-cw-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(25, 36, 61, 0.42);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.amb-cw-drawer {
+  width: 100%;
+  max-width: 680px;
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-drawer);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.amb-cw-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.amb-cw-drawer-title {
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.amb-cw-drawer-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-cw-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.amb-cw-drawer-section {
+  padding: 14px 16px;
+  border-radius: var(--radius-metric);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.amb-cw-drawer-instructions {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.amb-cw-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+@media (max-width: 720px) {
+  .amb-cw-item {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px 18px;
+  }
+
+  .amb-cw-item-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .amb-cw-deadline-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .amb-cw-drawer {
+    max-width: 100%;
+  }
+}
