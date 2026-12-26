@@ -76,6 +76,7 @@ export async function recordOutboxEvents(tx: Prisma.TransactionClient, events: O
       kind: event.kind,
       sourceRef: event.sourceRef,
       occurredAt: event.occurredAt,
+      availableAt: event.occurredAt,
     })),
     skipDuplicates: true,
   })
