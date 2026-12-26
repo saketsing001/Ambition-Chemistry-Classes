@@ -3,6 +3,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { BackHandler, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Home } from './Home'
+import { Attendance } from './Attendance'
 import type { StudentSession } from './homeData'
 import { navigate, previous, tabs, titles, type Route, type Navigate } from './navigation'
 import { Button, colors as c, Icon, Label, Message } from './ui'
@@ -34,7 +35,8 @@ function Navigator({ session, screens, exit }: Props) {
     })
     return () => handler.remove()
   }, [route, session, exit])
-  const Screen = route !== '/home' && (screens?.[route] ?? (route === '/schedule' ? Schedule : undefined))
+  const Screen = route !== '/home' && (screens?.[route] ?? (route === '/schedule' ? Schedule :
+    route === '/attendance' ? Attendance : undefined))
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }}>
     {!session && <Pressable accessibilityRole="button" onPress={exit}
       style={{ minHeight: 48, backgroundColor: c.blue, justifyContent: 'center', alignItems: 'center' }}>

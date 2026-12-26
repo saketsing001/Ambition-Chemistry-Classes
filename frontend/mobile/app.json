@@ -3,6 +3,10 @@
     "name": "Ambition Chemistry Classes",
     "slug": "ambition-chemistry",
     "version": "0.1.0",
-    "userInterfaceStyle": "light"
+    "userInterfaceStyle": "light",
+    "plugins": [
+      ["expo-camera", { "cameraPermission": "Take a live selfie to verify class attendance.", "recordAudioAndroid": false, "microphonePermission": false }],
+      ["expo-location", { "locationWhenInUsePermission": "Check your location during attendance verification." }]
+    ]
   }
 }

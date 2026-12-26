@@ -2,6 +2,7 @@ import { Pressable, Text, View, type TextProps } from 'react-native'
 import Svg, { Path, Circle } from 'react-native-svg'
 
 export const colors = {
+  red: '#FCE5E5', redInk: '#963737', greenInk: '#185B42',
   ink: '#19243D', muted: '#475467', royal: '#3457D5', deep: '#203BA5', surface: '#FFFFFF',
   canvas: '#FAF9F6', blue: '#E8EEFF', amber: '#FFF2D6', sage: '#DDEFE4', violet: '#EFEAFB', line: '#DAE0EB',
 }
