@@ -7,6 +7,7 @@ import { BatchesModule } from './modules/batches/batches.module'
 import { DirectoryModule } from './modules/directory/directory.module'
 import { FilesModule } from './modules/files/files.module'
 import { IdentityModule } from './modules/identity/identity.module'
+import { NotificationsModule } from './modules/notifications/notifications.module'
 
 @Controller()
 class HealthController {
@@ -17,7 +18,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule],
+  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule],
   controllers: [HealthController],
 })
 class AppModule {}
