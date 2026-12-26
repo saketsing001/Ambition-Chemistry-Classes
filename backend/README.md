@@ -28,6 +28,8 @@ Sign-in is disabled without an explicit provider. For a compatible gateway confi
 
 Keep modules under `src/modules/`. Yash owns identity, membership and attendance. Ayush owns batches, directory and progress. Kishan owns materials, assignments and notifications. Keep database models and secrets inside the backend. Add business routes only with server-side checks and denial tests.
 
-## Guardian and batch access
+## Attendance, guardian and batch access
+
+See the [Issue #13 attendance guide](../docs/ISSUE_13_ATTENDANCE_HANDOFF.md) for check-in, policy configuration, closure and integration tests.
 
 See the [Issue #9 handoff](../docs/ISSUE_9_ACCESS_HANDOFF.md) for the guardian endpoint, shared access services and enrollment rules. Run `pnpm --filter api test:access` with local PostgreSQL running.
