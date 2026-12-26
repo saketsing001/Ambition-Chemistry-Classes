@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "servers": [
     {
@@ -2173,6 +2173,89 @@
         }
       }
     },
+    "/me/linked-students": {
+      "get": {
+        "operationId": "listLinkedStudents",
+        "summary": "List verified links for the signed-in guardian",
+        "description": "Guardian only. Ordered by student ID. An unlinked account receives an empty list. Each student resource must check access again.",
+        "security": [
+          {
+            "mobileSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked student summaries",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LinkedStudent"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "linked": {
+                    "value": {
+                      "items": [
+                        {
+                          "studentId": "00000000-0000-4000-8000-000000000009",
+                          "name": "Fixture A",
+                          "classLevel": "11th",
+                          "relation": "OTHER"
+                        }
+                      ]
+                    }
+                  },
+                  "unlinked": {
+                    "value": {
+                      "items": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Guardian role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/session": {
       "get": {
         "operationId": "getSession",
@@ -3042,6 +3125,32 @@
           "ACTIVE",
           "EXPIRED"
         ]
+      },
+      "LinkedStudent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "studentId",
+          "name",
+          "classLevel",
+          "relation"
+        ],
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "classLevel": {
+            "$ref": "#/components/schemas/ClassLevel"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          }
+        }
       },
       "GuardianRelation": {
         "type": "string",

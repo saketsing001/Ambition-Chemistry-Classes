@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common'
+import { AccessModule } from '../access/access.module'
 import { IdentityModule } from '../identity/identity.module'
-import { DirectoryAccess } from './directory-access'
 import { DirectoryController } from './directory.controller'
 import { DirectoryService } from './directory.service'
 
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, AccessModule],
   controllers: [DirectoryController],
-  providers: [DirectoryAccess, DirectoryService],
-  exports: [DirectoryAccess, DirectoryService],
+  providers: [DirectoryService],
+  exports: [DirectoryService],
 })
 export class DirectoryModule {}

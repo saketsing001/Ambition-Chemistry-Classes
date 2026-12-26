@@ -7,7 +7,7 @@ import {
   parseTrimmedString,
   parseUuid,
 } from '../batches/schedule.utils'
-import { activeEnrollmentWhere } from '../directory/directory.utils'
+import { activeEnrollmentWhere } from '../access/access.filters'
 import { fail, type Principal } from '../identity/identity.service'
 
 export type AnnouncementResultDto = {

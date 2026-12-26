@@ -16,7 +16,7 @@ import {
   type BatchSummaryDto,
 } from '../directory/directory.utils'
 import { fail, type Principal } from '../identity/identity.service'
-import { AnnouncementsAccess } from './announcements-access'
+import { AccessService } from '../access/access.service'
 
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'UNMARKED'
 
@@ -105,7 +105,7 @@ function parseDateOrInstant(
 export class AttendanceReadsService {
   constructor(
     private db: PrismaService,
-    private access: AnnouncementsAccess,
+    private access: AccessService,
   ) {}
 
   async getStaffBatchAttendance(

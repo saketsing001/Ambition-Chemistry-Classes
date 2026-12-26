@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Role } from '../../generated/prisma/client'
+import { AccessModule } from '../access/access.module'
 import { AuthGuard, CurrentUser, IdentityModule, Roles } from '../identity/identity.module'
 import type { Principal } from '../identity/identity.service'
 import { FilesService } from './files.service'
@@ -94,7 +95,7 @@ class FilesController {
 }
 
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, AccessModule],
   controllers: [FilesController],
   providers: [
     FilesConfig,

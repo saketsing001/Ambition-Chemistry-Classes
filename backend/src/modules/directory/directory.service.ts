@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../../database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
+import { activeEnrollmentWhere, verifiedLinkWhere } from '../access/access.filters'
 import { fail, type Principal } from '../identity/identity.service'
 import { formatDateOnly, LEVEL_TO_CLASS, parseClassLevel, parseUuid } from '../batches/schedule.utils'
-import { DirectoryAccess } from './directory-access'
+import { StaffAccessService } from '../access/staff-access.service'
 import {
-  activeEnrollmentWhere,
   buildPrimaryStatusWhere,
   classifyEnrollment,
   computePhoneLookupForSearch,
@@ -40,7 +40,7 @@ const BATCH_SUMMARY_SELECT = {
 export class DirectoryService {
   constructor(
     private db: PrismaService,
-    private access: DirectoryAccess,
+    private access: StaffAccessService,
   ) {}
 
   async listStudents(
@@ -61,7 +61,8 @@ export class DirectoryService {
     const limit = parseLimit(query.limit)
     const cursor = decodeCursor(query.cursor)
 
-    const staffScope = await this.access.getStaffBatchScope(actor)
+    const now = new Date()
+    const staffScope = await this.access.getStaffBatchScope(actor, now)
 
     // Scope is enforced before any search, filter, count, or pagination.
     if (!staffScope.isAdmin) {
@@ -73,7 +74,6 @@ export class DirectoryService {
       }
     }
 
-    const now = new Date()
     const enrollmentScope: Prisma.EnrollmentWhereInput =
       batchIdFilter !== undefined
         ? staffScope.isAdmin
@@ -185,12 +185,12 @@ export class DirectoryService {
 
   async getStudentProfile(actor: Principal, rawStudentId: string): Promise<StudentProfileDto> {
     const studentId = parseUuid(rawStudentId, 'student ID')
-    const staffScope = await this.access.getStaffBatchScope(actor)
+    const now = new Date()
+    const staffScope = await this.access.getStaffBatchScope(actor, now)
     if (!staffScope.isAdmin && staffScope.batchIds.length === 0) {
       fail(404, 'STUDENT_NOT_FOUND', 'Student not found.')
     }
 
-    const now = new Date()
     const enrollmentScope: Prisma.EnrollmentWhereInput = staffScope.isAdmin
       ? {}
       : { batchId: { in: staffScope.batchIds }, ...activeEnrollmentWhere(now) }
@@ -217,7 +217,7 @@ export class DirectoryService {
           },
         },
         guardianLinks: {
-          where: { revokedAt: null },
+          where: verifiedLinkWhere(now),
           orderBy: [{ verifiedAt: 'desc' }, { id: 'asc' }],
           select: {
             id: true,
