@@ -4,6 +4,8 @@ import type { IncomingMessage } from 'node:http'
 import type { Readable } from 'node:stream'
 import { PrismaService } from '../../database/prisma.service'
 import { FilePurpose, Role } from '../../generated/prisma/client'
+import { StaffAccessService } from '../access/staff-access.service'
+import { EnrollmentAccessService } from '../access/enrollment-access.service'
 import type { Principal } from '../identity/identity.service'
 import { FilesConfig, FileStorage } from './storage'
 import {
@@ -83,50 +85,16 @@ export class FilesService {
     private readonly db: PrismaService,
     private readonly config: FilesConfig,
     private readonly storage: FileStorage,
+    private readonly staff: StaffAccessService,
+    private readonly enrollments: EnrollmentAccessService,
   ) {}
-
-  private async hasActiveEnrollment(accountId: string, now: Date): Promise<boolean> {
-    const student = await this.db.student.findUnique({ where: { accountId }, select: { id: true } })
-    if (!student) return false
-    const enrollment = await this.db.enrollment.findFirst({
-      where: {
-        studentId: student.id,
-        startsAt: { lte: now },
-        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-      },
-      select: { id: true },
-    })
-    return Boolean(enrollment)
-  }
-
-  private async activeBatchIdsForTeacher(accountId: string, now: Date): Promise<string[]> {
-    const rows = await this.db.teachingAssignment.findMany({
-      where: { teacherId: accountId, revokedAt: null, grantedAt: { lte: now } },
-      select: { batchId: true },
-    })
-    return rows.map(row => row.batchId)
-  }
-
-  private async activeBatchIdsForStudent(accountId: string, now: Date): Promise<string[]> {
-    const student = await this.db.student.findUnique({ where: { accountId }, select: { id: true } })
-    if (!student) return []
-    const rows = await this.db.enrollment.findMany({
-      where: {
-        studentId: student.id,
-        startsAt: { lte: now },
-        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-      },
-      select: { batchId: true },
-    })
-    return rows.map(row => row.batchId)
-  }
 
   private async authorizeUpload(actor: Principal, purpose: FilePurpose, now: Date): Promise<void> {
     if (purpose === FilePurpose.ATTENDANCE || purpose === FilePurpose.SUBMISSION) {
       if (actor.role !== Role.STUDENT) {
         failFile(403, 'FORBIDDEN', 'Only enrolled students can upload this file purpose.')
       }
-      if (!(await this.hasActiveEnrollment(actor.accountId, now))) {
+      if (!(await this.enrollments.hasActiveEnrollment(actor, now))) {
         failFile(403, 'FORBIDDEN', 'An active batch enrollment is required.')
       }
       return
@@ -134,7 +102,7 @@ export class FilesService {
     if (purpose === FilePurpose.MATERIAL || purpose === FilePurpose.ASSIGNMENT) {
       if (actor.role === Role.ADMIN) return
       if (actor.role === Role.TEACHER) {
-        const assigned = await this.activeBatchIdsForTeacher(actor.accountId, now)
+        const assigned = await this.staff.teacherBatchIds(actor, now)
         if (assigned.length === 0) {
           failFile(403, 'FORBIDDEN', 'An active teaching assignment is required.')
         }
@@ -388,7 +356,7 @@ export class FilesService {
         return asset.ownerId === actor.accountId
       }
       if (actor.role === Role.TEACHER) {
-        const batchIds = await this.activeBatchIdsForTeacher(actor.accountId, now)
+        const batchIds = await this.staff.teacherBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const attendance = await this.db.attendance.findFirst({
           where: { evidenceId: asset.id, batchId: { in: batchIds } },
@@ -404,7 +372,7 @@ export class FilesService {
         return asset.ownerId === actor.accountId
       }
       if (actor.role === Role.TEACHER) {
-        const batchIds = await this.activeBatchIdsForTeacher(actor.accountId, now)
+        const batchIds = await this.staff.teacherBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const submission = await this.db.submission.findFirst({
           where: { assetId: asset.id, batchId: { in: batchIds } },
@@ -417,7 +385,7 @@ export class FilesService {
 
     if (asset.purpose === FilePurpose.MATERIAL) {
       if (actor.role === Role.STUDENT) {
-        const batchIds = await this.activeBatchIdsForStudent(actor.accountId, now)
+        const batchIds = await this.enrollments.getActiveBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const material = await this.db.material.findFirst({
           where: { assetId: asset.id, batchId: { in: batchIds }, publishedAt: { not: null, lte: now } },
@@ -426,7 +394,7 @@ export class FilesService {
         return Boolean(material)
       }
       if (actor.role === Role.TEACHER) {
-        const batchIds = await this.activeBatchIdsForTeacher(actor.accountId, now)
+        const batchIds = await this.staff.teacherBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const attached = await this.db.material.findFirst({
           where: { assetId: asset.id },
@@ -444,7 +412,7 @@ export class FilesService {
 
     if (asset.purpose === FilePurpose.ASSIGNMENT) {
       if (actor.role === Role.STUDENT) {
-        const batchIds = await this.activeBatchIdsForStudent(actor.accountId, now)
+        const batchIds = await this.enrollments.getActiveBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const assignment = await this.db.assignment.findFirst({
           where: {
@@ -458,7 +426,7 @@ export class FilesService {
         return Boolean(assignment)
       }
       if (actor.role === Role.TEACHER) {
-        const batchIds = await this.activeBatchIdsForTeacher(actor.accountId, now)
+        const batchIds = await this.staff.teacherBatchIds(actor, now)
         if (batchIds.length === 0) return false
         const attached = await this.db.assignment.findFirst({
           where: { assetId: asset.id },

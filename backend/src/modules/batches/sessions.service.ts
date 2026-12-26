@@ -1,6 +1,7 @@
 import { HttpException, Injectable } from '@nestjs/common'
 import { PrismaService } from '../../database/prisma.service'
 import { Medium, Prisma, Role, Weekday } from '../../generated/prisma/client'
+import { activeTeachingWhere } from '../access/access.filters'
 import { fail, type Principal } from '../identity/identity.service'
 import { checkOrLockRequestKey, fingerprintPayload, saveRequestKey } from './request-keys'
 import {
@@ -191,7 +192,7 @@ export class SessionsService {
     if (actor.role === Role.ADMIN) return
     if (actor.role !== Role.TEACHER) fail(403, 'FORBIDDEN', 'Access denied.')
     const assignment = await tx.teachingAssignment.findFirst({
-      where: { teacherId: actor.accountId, batchId, revokedAt: null },
+      where: { ...activeTeachingWhere(actor.accountId, new Date()), batchId },
       select: { id: true },
     })
     if (!assignment) fail(403, 'FORBIDDEN', 'You are not assigned to this batch.')
@@ -201,7 +202,7 @@ export class SessionsService {
     if (actor.role === Role.ADMIN) return
     if (actor.role !== Role.TEACHER) fail(403, 'FORBIDDEN', 'Access denied.')
     const assignment = await tx.teachingAssignment.findFirst({
-      where: { teacherId: actor.accountId, batchId, revokedAt: null },
+      where: { ...activeTeachingWhere(actor.accountId, new Date()), batchId },
       select: { id: true },
     })
     // Return 404 on single-session lookups so unassigned teachers cannot probe cross-batch IDs.
@@ -244,7 +245,7 @@ export class SessionsService {
     }
 
     const assignment = await tx.teachingAssignment.findFirst({
-      where: { teacherId: targetTeacherId, batchId, revokedAt: null },
+      where: { ...activeTeachingWhere(targetTeacherId, new Date()), batchId },
       select: { id: true },
     })
     if (!assignment) {

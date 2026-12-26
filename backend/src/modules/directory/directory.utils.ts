@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { Medium, Prisma, Weekday } from '../../generated/prisma/client'
+import { activeEnrollmentWhere } from '../access/access.filters'
 import { fail } from '../identity/identity.service'
 import {
   formatDateOnly,
@@ -194,13 +195,6 @@ export function pickPrimaryEnrollment<T extends EnrollmentStatusFields & { selec
     if (matches.length > 0) return { status, row: matches[0].row }
   }
   return { status: 'REGISTERED', row: null }
-}
-
-export function activeEnrollmentWhere(now: Date): Prisma.EnrollmentWhereInput {
-  return {
-    startsAt: { lte: now },
-    OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-  }
 }
 
 export function buildPrimaryStatusWhere(

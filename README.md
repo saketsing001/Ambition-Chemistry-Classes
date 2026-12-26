@@ -149,6 +149,8 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 ## Repository setup
 
+See the [guardian and batch access guide](docs/ISSUE_9_ACCESS_HANDOFF.md) for Issue #9 API examples and integration tests.
+
 For a complete login walkthrough, see the [Issue #5 authentication guide](docs/ISSUE_5_AUTH_HANDOFF.md). It covers local OTP setup, API examples, design patterns, function descriptions and test results.
 
 The workspace contains a NestJS API with [OTP and session routes](backend/README.md), a Next.js dashboard starter and an Expo mobile starter. Both clients check API reachability. The clients do not yet implement login.

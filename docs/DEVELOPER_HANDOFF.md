@@ -88,7 +88,7 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 
 **Owner** Ayush Maurya / **Review with** Yash Gupta (@yash9359)
 
-§2, §6 · Uses #4, #5, and the v3 schema (`Enrollment` with nullable `startsAt`). Uses an isolated `DirectoryAccess` DB check until #9 lands; uses synthetic fixtures until #3/#7 merge.
+§2, §6 · Uses #4, #5, and the v3 schema (`Enrollment` with nullable `startsAt`). Uses the [shared access services](ISSUE_9_ACCESS_HANDOFF.md) from #9 and synthetic fixtures until #3/#7 merge.
 
 - [ ] Add scoped search, cursor pagination (`limit` 1–100, default 25) and student details with active verified guardian links and scoped enrollment history. Teachers see only `ACTIVE` enrollments in their actively assigned batches (pending, withdrawn, upcoming, expired excluded). Exclude secrets, internal verification fields, raw phone hashes/ciphertexts, and financial/test history.
 - [ ] Apply status precedence (`ACTIVE > UPCOMING > PENDING > EXPIRED > WITHDRAWN > REGISTERED`) so multi-enrollment students appear once; return strictly `ACTIVE` enrollments on `/staff/batches/:id/roster` (`closedAt` does not revoke activated membership).
@@ -128,7 +128,7 @@ Days 1–3 cover the backend. Start Day 4 by finishing the [backend acceptance c
 
 **Owner** Ayush Maurya / **Review with** Kishan (@kishan-7070)
 
-§6, §7, §12 · Uses #4, #5, #8, and v3 schema (`Enrollment` with nullable `startsAt`). Uses `DirectoryAccess` + `AnnouncementsAccess` until #9 lands; tests attendance reads against synthetic `Attendance` fixtures until #13 merges; writes transactional `ANNOUNCEMENT_PUBLISHED` `OutboxEvent` records for #10.
+§6, §7, §12 · Uses #4, #5, #8, and v3 schema (`Enrollment` with nullable `startsAt`). Uses #9 for staff scope and attendance permissions. Tests attendance reads against synthetic `Attendance` fixtures until #13 merges. Writes transactional `ANNOUNCEMENT_PUBLISHED` `OutboxEvent` records for #10.
 
 - [ ] Provide scoped batch-by-date roster (`GET /staff/batches/:id/attendance`) and individual history (`GET /students/:id/attendance`) keeping `UNMARKED` distinct from `ABSENT` and cancelled sessions separate. Never expose `evidenceId`, photos, or GPS coordinates.
 - [ ] Accept admin announcements (`POST /staff/announcements`) with atomic target validation, overlapping-target deduplication, `Idempotency-Key` verifying `grantId`, `AuditEntry`, and one `ANNOUNCEMENT_PUBLISHED` `OutboxEvent` (no PII). Delegate recipient resolution and delivery to #10.
