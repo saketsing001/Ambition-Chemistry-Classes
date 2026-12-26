@@ -7,6 +7,20 @@ export type HomeData = { lessons: Lesson[]; notices: Notice[]; progress?: Progre
 
 const base = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:4000/v1'
 
+export async function withTimeout<T>(signal: AbortSignal, run: (timed: AbortSignal) => Promise<T>) {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal.aborted) abort()
+  signal.addEventListener('abort', abort)
+  const timer = setTimeout(abort, 12000)
+  try {
+    return await run(controller.signal)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 function studentApi(session: StudentSession, signal: AbortSignal) {
   if (session.role !== 'STUDENT' || !session.token || !session.studentId) throw Error('Student session required')
   async function get<T>(path: string): Promise<T> {
