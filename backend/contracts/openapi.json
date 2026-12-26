@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -10,6 +10,130 @@
     }
   ],
   "paths": {
+    "/sessions/{id}/attendance": {
+      "post": {
+        "operationId": "checkInForSession",
+        "summary": "Record student attendance using a private capture and a current location fix",
+        "description": "Students only. The signed-in account must be enrolled at session start and at check-in. Use an ATTENDANCE asset issued within the open window and no more than 120 seconds ago. The server checks a 100 m radius and maximum reported accuracy of 30 m. GPS data is transient.",
+        "security": [
+          {
+            "mobileSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceEvidence"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing confirmation for the same evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, capture, purpose or accuracy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role, enrollment or location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session or private asset unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Closed or cancelled session, outside window or conflicting evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Policy or service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assets": {
       "post": {
         "operationId": "uploadAsset",
@@ -3125,6 +3249,67 @@
           "ACTIVE",
           "EXPIRED"
         ]
+      },
+      "AttendanceEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "captureId",
+          "latitude",
+          "longitude",
+          "accuracyMeters"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 30
+          }
+        }
+      },
+      "AttendanceReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result",
+          "recordedAt"
+        ],
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "PRESENT"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "example": {
+          "result": "PRESENT",
+          "recordedAt": "2026-12-26T04:30:00.000Z"
+        }
       },
       "LinkedStudent": {
         "type": "object",

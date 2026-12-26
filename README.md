@@ -149,6 +149,8 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 ## Repository setup
 
+See the [Issue #13 attendance guide](docs/ISSUE_13_ATTENDANCE_HANDOFF.md) for check-in, policy configuration, closure and integration tests.
+
 See the [guardian and batch access guide](docs/ISSUE_9_ACCESS_HANDOFF.md) for Issue #9 API examples and integration tests.
 
 For a complete login walkthrough, see the [Issue #5 authentication guide](docs/ISSUE_5_AUTH_HANDOFF.md). It covers local OTP setup, API examples, design patterns, function descriptions and test results.
