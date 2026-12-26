@@ -19,6 +19,17 @@ student credentials or the student navigation shell.
 
 ## Verification
 
+- Local verification after integrating #16 and #20 used Node 24 and Docker
+  PostgreSQL. Prisma validation, client generation, migration status and all
+  three workspace type checks passed. The local database had all four migrations.
+- From `backend/`, run `node --env-file=.env --test test/progress.test.cjs test/attendance.test.cjs test/access.test.cjs test/coursework.test.cjs test/health.test.cjs test/registration-input.test.cjs`
+  after building the API. All 35 checks passed. The attendance fixture runs
+  the mobile progress loader against a disposable database over HTTP. It
+  verifies 50% attendance and homework, two empty chart periods and denial
+  for a different student. API checks cover the student, linked guardian,
+  assigned teacher and admin, including link and assignment revocation.
+- From the root, `node --test frontend/mobile/test/*.test.cjs` passed all
+  21 mobile tests. These checks do not exercise a physical device.
 - Mobile TypeScript passed. Expo exported both Android and iOS bundles.
 - Run `node --test frontend/mobile/test/home.test.cjs backend/test/progress.test.cjs`
   from the root on Node 24. All 13 tests passed with simulated inputs.
@@ -37,6 +48,5 @@ student credentials or the student navigation shell.
   teacher route coordination with Kishan. Do not infer layouts from mobile.
 - Exam results, rank and chapter scores are outside Priority 1. The summary
   uses attendance and homework in their place.
-- Live Prisma checks, authenticated flows for all roles, comparison with
-  persisted data, device checks, other owners’ screenshot review and Alok’s
-  sign-off remain pending. See the mobile README for PC test commands.
+- Device checks, other owners’ screenshot review and Alok’s sign-off remain
+  pending. See the mobile README for PC test commands.
