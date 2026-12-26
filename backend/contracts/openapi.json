@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "servers": [
     {
@@ -10,6 +10,210 @@
     }
   ],
   "paths": {
+    "/me/notices": {
+      "get": {
+        "operationId": "listMyNotices",
+        "summary": "List account-scoped notifications with live permission rechecks",
+        "description": "Returns notices for the signed-in account, role and grant only. Rechecks live source access on every read so revoked guardian links and cancelled/inaccessible items are omitted immediately. Payment and exam events remain deferred.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "unreadOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized inbox page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000301",
+                      "kind": "ATTENDANCE_ABSENT",
+                      "title": "Student absence alert",
+                      "summary": "Your linked student was marked absent for a class session.",
+                      "sourceRef": "attendance:00000000-0000-4000-8000-000000000401:00000000-0000-4000-8000-000000000501",
+                      "createdAt": "2026-12-26T06:00:00.000Z",
+                      "readAt": null
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (for example cross-site staff request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Notifications unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/notices/{id}/read": {
+      "put": {
+        "operationId": "markNoticeRead",
+        "summary": "Mark an authorized notice as read with a stable readAt timestamp",
+        "description": "Session recipient only. Rechecks grant and live source access. Returns 404 for missing, cross-account, wrong-grant or revoked-link notices. Repeated calls preserve the original readAt.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read timestamp confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeReadResult"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000301",
+                  "readAt": "2026-12-26T06:05:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid notice ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (for example cross-site staff request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notice not found or access revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Notifications unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sessions/{id}/attendance": {
       "post": {
         "operationId": "checkInForSession",
@@ -4077,6 +4281,91 @@
             "type": "string",
             "format": "date-time",
             "description": "Present only for ATTENDANCE assets."
+          }
+        }
+      },
+      "NoticeItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "summary",
+          "sourceRef",
+          "createdAt",
+          "readAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ATTENDANCE_ABSENT",
+              "ANNOUNCEMENT_PUBLISHED",
+              "ASSIGNMENT_PUBLISHED",
+              "SESSION_RESCHEDULED",
+              "SESSION_CANCELLED"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "sourceRef": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "NoticeList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "NoticeReadResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "readAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
