@@ -1,3 +1,4 @@
+import { ProgressScreen } from './ProgressScreen'
 import { Schedule } from './Schedule'
 import { useEffect, useState, type ComponentType } from 'react'
 import { BackHandler, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
@@ -34,7 +35,7 @@ function Navigator({ session, screens, exit }: Props) {
     })
     return () => handler.remove()
   }, [route, session, exit])
-  const Screen = route !== '/home' && (screens?.[route] ?? (route === '/schedule' ? Schedule : undefined))
+  const Screen = route !== '/home' && screens?.[route]
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }}>
     {!session && <Pressable accessibilityRole="button" onPress={exit}
       style={{ minHeight: 48, backgroundColor: c.blue, justifyContent: 'center', alignItems: 'center' }}>
@@ -47,6 +48,8 @@ function Navigator({ session, screens, exit }: Props) {
           <Icon name="back" /><Label>{parent}</Label>
         </Pressable>}
         {Screen && session ? <Screen session={session} go={go} back={back} /> :
+          route === '/progress' ? <ProgressScreen session={session} go={go} /> :
+          route === '/schedule' && session ? <Schedule session={session} go={go} /> :
           <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
             <Label accessibilityRole="header" size={26} weight={700}>{titles[route]}</Label>
             <Message text={session ? 'This screen is not available yet.' : 'This screen is unavailable in the student preview.'} />
