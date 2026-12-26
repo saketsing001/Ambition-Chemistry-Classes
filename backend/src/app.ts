@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core'
 import { AnnouncementsModule } from './modules/announcements/announcements.module'
 import { AttendanceModule } from './modules/attendance/attendance.module'
 import { BatchesModule } from './modules/batches/batches.module'
+import { CourseworkModule } from './modules/coursework/coursework.module'
 import { DirectoryModule } from './modules/directory/directory.module'
 import { FilesModule } from './modules/files/files.module'
 import { IdentityModule } from './modules/identity/identity.module'
@@ -18,7 +19,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule],
+  imports: [IdentityModule, BatchesModule, DirectoryModule, AnnouncementsModule, FilesModule, AttendanceModule, NotificationsModule, CourseworkModule],
   controllers: [HealthController],
 })
 class AppModule {}
