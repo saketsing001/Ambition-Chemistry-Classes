@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ambition Chemistry Classes",
-    "version": "0.9.0"
+    "version": "1.0.0"
   },
   "servers": [
     {
@@ -10,6 +10,183 @@
     }
   ],
   "paths": {
+    "/staff/batches/{id}/materials": {
+      "post": {
+        "operationId": "publishMaterial",
+        "summary": "Publish a private study material for a batch",
+        "description": "Admin or assigned Teacher only. Validates MATERIAL asset ownership and readiness. Supports Idempotency-Key.",
+        "security": [{ "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublishMaterialInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Published", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MaterialItem" } } } },
+          "200": { "description": "Idempotent replay", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MaterialItem" } } } },
+          "400": { "description": "Invalid input or wrong asset purpose", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Batch or asset not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "409": { "description": "Idempotency conflict", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/staff/batches/{id}/assignments": {
+      "post": {
+        "operationId": "publishAssignment",
+        "summary": "Publish an assignment with deadline and emit one notice per active member",
+        "description": "Admin or assigned Teacher only. Enforces dueAt > publishedAt, validates optional ASSIGNMENT asset, writes one ASSIGNMENT_PUBLISHED OutboxEvent and delivers Notice rows in the same transaction.",
+        "security": [{ "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublishAssignmentInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Published", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignmentItem" } } } },
+          "200": { "description": "Idempotent replay", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignmentItem" } } } },
+          "400": { "description": "Invalid input, deadline or wrong asset purpose", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Batch or asset not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "409": { "description": "Idempotency conflict", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/batches/{id}/materials": {
+      "get": {
+        "operationId": "listBatchMaterials",
+        "summary": "List published study materials for an authorized batch",
+        "security": [{ "mobileSession": [] }, { "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 256 } },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "Published materials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MaterialList" } } } },
+          "400": { "description": "Invalid batch ID, limit or cursor", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden (guardian, pending student or unassigned staff)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Batch not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/batches/{id}/assignments": {
+      "get": {
+        "operationId": "listBatchAssignments",
+        "summary": "List published non-cancelled assignments for an authorized batch",
+        "description": "Students receive their own submissionStatus (PENDING, SUBMITTED or COMPLETED) only.",
+        "security": [{ "mobileSession": [] }, { "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 256 } },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "Published assignments", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignmentList" } } } },
+          "400": { "description": "Invalid batch ID, limit or cursor", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden (guardian, pending student or unassigned staff)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Batch not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/assignments/{id}": {
+      "get": {
+        "operationId": "getAssignmentDetail",
+        "summary": "Get assignment detail (plus own submission for enrolled student)",
+        "security": [{ "mobileSession": [] }, { "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Assignment detail", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignmentDetail" } } } },
+          "400": { "description": "Invalid assignment ID", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Not found or inaccessible", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/assignments/{id}/submissions": {
+      "post": {
+        "operationId": "submitHomework",
+        "summary": "Submit homework for an assignment before deadline",
+        "description": "Enrolled students only (guardians and staff denied). Rejects late or duplicate submissions (D7 default). Supports Idempotency-Key replay even after deadline.",
+        "security": [{ "mobileSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmitHomeworkInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Submitted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmissionRecord" } } } },
+          "200": { "description": "Idempotent replay", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmissionRecord" } } } },
+          "400": { "description": "Invalid input or wrong asset purpose", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden (guardian or staff)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Assignment or asset not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "409": { "description": "Deadline passed, duplicate submission, asset already used or idempotency conflict", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/staff/assignments/{id}/submissions": {
+      "get": {
+        "operationId": "listStaffAssignmentSubmissions",
+        "summary": "List submissions for an assignment (admin or assigned teacher)",
+        "security": [{ "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 256 } },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "Scoped submissions", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StaffSubmissionList" } } } },
+          "400": { "description": "Invalid assignment ID, limit or cursor", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Assignment not found or unassigned batch", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
+    "/staff/assignments/{id}/submissions/{studentId}/completion": {
+      "put": {
+        "operationId": "completeSubmission",
+        "summary": "Mark a submitted homework as completed (admin or assigned teacher)",
+        "description": "Idempotent: repeated calls preserve the original completedAt and reviewerId. Writes an AuditEntry on transition.",
+        "security": [{ "staffSession": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Completed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmissionRecord" } } } },
+          "400": { "description": "Invalid assignment or student ID", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "404": { "description": "Assignment or submission not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "503": { "description": "Coursework service unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } }
+        }
+      }
+    },
     "/me/notices": {
       "get": {
         "operationId": "listMyNotices",
@@ -4367,6 +4544,141 @@
             "type": "string",
             "format": "date-time"
           }
+        }
+      },
+      "PublishMaterialInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "assetId"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "assetId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "PublishAssignmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "instructions", "dueAt"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "instructions": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "assetId": { "type": "string", "format": "uuid", "nullable": true }
+        }
+      },
+      "SubmitHomeworkInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assetId"],
+        "properties": {
+          "assetId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "MaterialItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "batchId", "title", "assetId", "publishedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "batchId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "assetId": { "type": "string", "format": "uuid" },
+          "publishedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MaterialList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/MaterialItem" } },
+          "nextCursor": { "type": "string", "nullable": true }
+        }
+      },
+      "AssignmentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "batchId", "title", "instructions", "assetId", "publishedAt", "dueAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "batchId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "instructions": { "type": "string" },
+          "assetId": { "type": "string", "format": "uuid", "nullable": true },
+          "publishedAt": { "type": "string", "format": "date-time" },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "submissionStatus": { "type": "string", "enum": ["PENDING", "SUBMITTED", "COMPLETED"] }
+        }
+      },
+      "AssignmentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/AssignmentItem" } },
+          "nextCursor": { "type": "string", "nullable": true }
+        }
+      },
+      "AssignmentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "batchId", "title", "instructions", "assetId", "publishedAt", "dueAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "batchId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "instructions": { "type": "string" },
+          "assetId": { "type": "string", "format": "uuid", "nullable": true },
+          "publishedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "submission": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "assetId", "submittedAt", "completedAt"],
+            "properties": {
+              "status": { "type": "string", "enum": ["PENDING", "SUBMITTED", "COMPLETED"] },
+              "assetId": { "type": "string", "format": "uuid", "nullable": true },
+              "submittedAt": { "type": "string", "format": "date-time", "nullable": true },
+              "completedAt": { "type": "string", "format": "date-time", "nullable": true }
+            }
+          }
+        }
+      },
+      "SubmissionRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assignmentId", "enrollmentId", "studentId", "assetId", "status", "submittedAt", "completedAt", "reviewerId"],
+        "properties": {
+          "assignmentId": { "type": "string", "format": "uuid" },
+          "enrollmentId": { "type": "string", "format": "uuid" },
+          "studentId": { "type": "string", "format": "uuid" },
+          "assetId": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["SUBMITTED", "COMPLETED"] },
+          "submittedAt": { "type": "string", "format": "date-time" },
+          "completedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "reviewerId": { "type": "string", "format": "uuid", "nullable": true }
+        }
+      },
+      "StaffSubmissionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/SubmissionRecord" },
+                {
+                  "type": "object",
+                  "required": ["studentName"],
+                  "properties": { "studentName": { "type": "string", "nullable": true } }
+                }
+              ]
+            }
+          },
+          "nextCursor": { "type": "string", "nullable": true },
+          "total": { "type": "integer", "minimum": 0 }
         }
       },
       "AuthError": {
