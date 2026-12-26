@@ -31,11 +31,12 @@ export class AttendanceService {
       const session = await lockSession(tx, sessionId)
       // A request may have waited behind check-in or closure. Recheck the signed-in
       // student and their grant using the same transaction before reading a receipt.
+      const now = new Date()
       const signedIn = await tx.authSession.findFirst({
         where: {
           id: actor.sessionId, accountId: actor.accountId, grantId: actor.grantId, role: Role.STUDENT,
-          revokedAt: null, expiresAt: { gt: new Date() },
-          grant: { revokedAt: null, account: { disabledAt: null, verifiedAt: { not: null } } },
+          revokedAt: null, expiresAt: { gt: now },
+          grant: { revokedAt: null, grantedAt: { lte: now }, account: { disabledAt: null, verifiedAt: { not: null } } },
         },
         select: { id: true },
       })
@@ -47,7 +48,6 @@ export class AttendanceService {
         },
         select: { id: true, startsAt: true, endsAt: true },
       })
-      const now = new Date()
       if (!enrollment?.startsAt || enrollment.startsAt > now || (enrollment.endsAt && enrollment.endsAt <= now)) {
         fail(403, 'NOT_ENROLLED', 'Active enrollment required.')
       }

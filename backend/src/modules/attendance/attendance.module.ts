@@ -6,7 +6,7 @@ import { AccessModule } from '../access/access.module'
 import { FilesModule } from '../files/files.module'
 import { AuthGuard, CurrentUser, IdentityModule, Roles } from '../identity/identity.module'
 import type { Principal } from '../identity/identity.service'
-import { AbsenceEvents } from '../notifications/absence-events'
+import { NotificationsModule } from '../notifications/notifications.module'
 import { AttendanceClosureService } from './attendance-closure.service'
 import { AttendanceCountsService } from './attendance-counts.service'
 import { AttendancePolicy } from './attendance.policy'
@@ -48,9 +48,9 @@ class AttendanceController {
 }
 
 @Module({
-  imports: [IdentityModule, FilesModule, AccessModule],
+  imports: [IdentityModule, FilesModule, AccessModule, NotificationsModule],
   controllers: [AttendanceController],
-  providers: [AttendanceCountsService, AttendanceService, AttendancePolicy, AttendanceClosureService, AbsenceEvents],
+  providers: [AttendanceCountsService, AttendanceService, AttendancePolicy, AttendanceClosureService],
   exports: [AttendanceClosureService, AttendanceCountsService],
 })
 export class AttendanceModule {}

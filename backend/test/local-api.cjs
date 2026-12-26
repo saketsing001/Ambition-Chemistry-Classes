@@ -48,7 +48,7 @@ async function startTestApi(t, { port, storageDir }) {
     const code = inbox.match(/<strong>([0-9]{6})<\/strong>/)?.[1]
     assert.ok(code)
     const verified = await post('/auth/verify', { challengeId, code })
-    if (role === 'TEACHER') {
+    if (role === 'TEACHER' || role === 'ADMIN') {
       const headers = { cookie: verified.headers.get('set-cookie').split(';')[0] }
       const session = await read('/me/session', { headers })
       assert.equal(session.status, 200)

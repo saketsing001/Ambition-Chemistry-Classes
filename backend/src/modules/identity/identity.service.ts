@@ -129,8 +129,9 @@ export class IdentityService {
         disabledAt: true, verifiedAt: true, student: { select: { id: true } },
       } } } } },
     })
-    if (!session || session.revokedAt || session.expiresAt <= new Date() || session.grant.revokedAt ||
-      session.grant.account.disabledAt || !session.grant.account.verifiedAt) denied()
+    const now = new Date()
+    if (!session || session.revokedAt || session.expiresAt <= now || session.grant.revokedAt ||
+      session.grant.grantedAt > now || session.grant.account.disabledAt || !session.grant.account.verifiedAt) denied()
     const { accountId, role, expiresAt, id: sessionId, grantId } = session
     return { accountId, role, expiresAt, sessionId, grantId,
       ...(role === Role.STUDENT && { registrationStatus: session.grant.account.student ? 'REGISTERED' : 'PENDING' }) }
