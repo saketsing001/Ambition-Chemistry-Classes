@@ -10,6 +10,294 @@
     }
   ],
   "paths": {
+    "/assets": {
+      "post": {
+        "operationId": "uploadAsset",
+        "description": "Upload a private attendance photo, study material, assignment attachment or homework submission as raw binary bytes. Purpose, Content-Type, magic bytes, size and role/enrollment/teaching scope are validated server-side. Returns an opaque reference without any raw storage key. Limits and retention defaults are pending D6 approval.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FilePurpose"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{8,128}$"
+            },
+            "description": "Optional key bound to actor, role, grant and payload digest. Matching retries return 200 with the original reference; conflicting payloads return 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Asset validated and stored privately",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetReference"
+                },
+                "examples": {
+                  "material": {
+                    "summary": "Teacher material reference",
+                    "value": {
+                      "id": "00000000-0000-4000-8000-000000000101",
+                      "purpose": "MATERIAL",
+                      "mediaType": "application/pdf",
+                      "bytes": 12480,
+                      "validatedAt": "2026-12-25T16:00:00.000Z"
+                    }
+                  },
+                  "attendance": {
+                    "summary": "Attendance capture reference",
+                    "value": {
+                      "id": "00000000-0000-4000-8000-000000000102",
+                      "purpose": "ATTENDANCE",
+                      "mediaType": "image/jpeg",
+                      "bytes": 48120,
+                      "validatedAt": "2026-12-25T16:00:00.000Z",
+                      "captureId": "00000000-0000-4000-8000-000000000202",
+                      "captureIssuedAt": "2026-12-25T16:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid purpose, type, magic bytes, size or interrupted upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden for caller role or missing active enrollment/assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency-Key reused with a different upload or grant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File exceeds configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "File storage disabled or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{id}/content": {
+      "get": {
+        "operationId": "downloadAssetContent",
+        "description": "Stream private file bytes after rechecking ownership, purpose, publication state, active enrollment or teaching assignment. Returns 404 for missing, purged or unauthorized assets to prevent enumeration. Guardians are denied raw media downloads.",
+        "security": [
+          {
+            "mobileSession": []
+          },
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private file stream with attachment disposition and nosniff header",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              },
+              "Content-Security-Policy": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "default-src 'none'; sandbox"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid asset ID format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing, purged, expired or inaccessible to caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "File storage disabled or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getHealth",
@@ -3439,6 +3727,62 @@
               "PENDING",
               "REGISTERED"
             ]
+          }
+        }
+      },
+      "FilePurpose": {
+        "type": "string",
+        "enum": [
+          "ATTENDANCE",
+          "MATERIAL",
+          "ASSIGNMENT",
+          "SUBMISSION"
+        ]
+      },
+      "AssetReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "purpose",
+          "mediaType",
+          "bytes",
+          "validatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/FilePurpose"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "validatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "captureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Present only for ATTENDANCE assets."
+          },
+          "captureIssuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Present only for ATTENDANCE assets."
           }
         }
       },

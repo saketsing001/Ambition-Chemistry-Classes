@@ -1,6 +1,8 @@
 # Proposed API contracts
 
-Health, the four #5 identity operations, #4 batch management & scheduling operations, #8 student directory & enrolled batch roster operations, and #12 attendance reads & announcement commands (OpenAPI `0.6.0`) are implemented. See [OpenAPI](../backend/contracts/openapi.json) and [local authentication](../backend/README.md). **Breaking change from earlier catalogue drafts:** free-text `timing` on `Batch` is replaced by `medium` (`HINDI` | `ENGLISH`), `defaultStartTime` (`HH:MM`), `defaultEndTime` (`HH:MM`), `defaultWeekdays` (`MON`..`SUN`), and optional `endsOn` (`YYYY-MM-DD`). Public `GET /batches` and `GET /batches/{id}` require at least one active fee plan. Other operations below remain proposals.
+The [OpenAPI contract](../backend/contracts/openapi.json) (`0.6.0`) covers health, batch management and scheduling (#4), [identity and sessions](../backend/README.md) (#5), [private uploads and downloads](ISSUE_6_FILES_HANDOFF.md) (#6), the student directory and enrolled rosters (#8), and attendance reads and announcements (#12). Other operations below remain proposals. Production storage, file limits and retention still require D6 approval.
+
+**Batch catalogue change.** The free-text `timing` field on `Batch` has been replaced by `medium` (`HINDI` or `ENGLISH`), `defaultStartTime` and `defaultEndTime` (`HH:MM`), `defaultWeekdays` (`MON` through `SUN`), and optional `endsOn` (`YYYY-MM-DD`). Public `GET /batches` and `GET /batches/{id}` require at least one active fee plan.
 
 ## Common conventions
 
