@@ -44,7 +44,11 @@ export class AttendanceClosureService {
         await tx.classSession.update({ where: { id: sessionId }, data: { closedAt: now } })
       }
 
-      const totals = await tx.attendance.groupBy({ by: ['result'], where: { sessionId }, _count: true })
+      const totals = await tx.attendance.groupBy({
+        by: ['result'],
+        where: { sessionId, enrollment: activeEnrollmentWhere(session.startsAt) },
+        _count: true,
+      })
       const present = totals.find(row => row.result === Result.PRESENT)?._count ?? 0
       const absent = totals.find(row => row.result === Result.ABSENT)?._count ?? 0
       return { eligible: present + absent, present, absent }

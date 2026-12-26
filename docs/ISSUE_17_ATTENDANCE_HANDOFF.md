@@ -41,7 +41,7 @@ These involve shared contracts, RBAC policies, or schema changes and were intent
 
 - **Teacher `ACTIVE`-enrollment asymmetry:** `GET /v1/students/:id/attendance` and `AttendanceCountsService.forStudent` restrict teachers to currently `ACTIVE` enrollments, while `GET /v1/staff/batches/:id/attendance` and `GET /v1/assets/:id/content` (for `ATTENDANCE` photos) allow actively assigned teachers to view historical/expired students in their batch. Confirm intended policy with Ayush and Kishan.
 - **`Enrollment.closedAt` schema constraint:** Active eligibility queries ignore `closedAt` (current convention sets `closedAt` only on pending `startsAt IS NULL` withdrawals), and `Enrollment` has no DB `CHECK` forbidding `closedAt IS NOT NULL` when `startsAt IS NOT NULL`.
-- **Attendance read & count nuances (see [Attendance count reconciliation](#attendance-count-reconciliation)):** open sessions appear in `GET /students/:id/attendance` (`UNMARKED`) but not in `forStudent`; date-only `from`/`until` without `batchId` evaluates in UTC; shortened `endsAt` after a `PRESENT` mark or closure drifts between `forStudent`/`close()` and read endpoints.
+- **[Attendance count reconciliation](#attendance-count-reconciliation)** covers open sessions, date filters and corrected enrollment periods.
 - **CSRF defense-in-depth:** Staff cookie routes check `Sec-Fetch-Site === 'cross-site'` alongside `SameSite=Strict` + `__Host-` cookies, without `Origin`/`Referer` fallback when `Sec-Fetch-Site` is absent.
 - **`AccessController` exception filter:** `GET /v1/me/linked-students` does not attach a sanitizing `@UseFilters(...)` filter (unlike the other controllers), so unexpected errors fall back to NestJS default handling without `Cache-Control: no-store`.
 - **`studentId` discovery for mobile:** `GET /v1/me/session` omits `studentId` and `GET /v1/me/student` (#3) is not merged on `main`, blocking signed-in students from discovering the UUID required by `GET /v1/students/:id/attendance`.
@@ -95,7 +95,7 @@ Verified against `batchA` (`Asia/Kolkata`) with one closed `PRESENT` session, on
 1. Use `AttendanceCountsService.forStudent(actor, studentId, { batchId, from, until, asOf })` as the canonical progress numerator/denominator (`present / eligible`, returning `null` when `eligible === 0`). It only counts closed, non-cancelled sessions (`closedAt <= asOf`).
 2. `GET /v1/students/:id/attendance` intentionally keeps `OPEN` sessions visible as `UNMARKED` (included in `totals.eligible`), so its `totals.eligible` can exceed `forStudent().eligible` while sessions are still open.
 3. Passing date-only `from`/`until` without `batchId` evaluates day boundaries in `UTC` rather than batch `timeZone` (verified with a `2026-12-10T19:00Z` / `2026-12-11 00:30 IST` fixture). Progress queries should always pass `batchId` (or explicit UTC instants).
-4. If an admin shortens `Enrollment.endsAt` after a `PRESENT` mark or closure, read endpoints drop that session while `forStudent` and `close()` still count the persisted `Attendance` row.
+4. After an enrollment correction, history, progress and closure totals use membership at session start. A session starting exactly at `Enrollment.endsAt` is excluded. Existing marks and outbox events are retained.
 
 ## Remaining limitations
 

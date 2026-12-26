@@ -18,7 +18,11 @@ export class AttendanceCountsService {
     const rows = await this.db.attendance.groupBy({
       by: ['result'],
       where: {
-        enrollmentId: { in: scope.map(row => row.id) },
+        // A corrected enrollment can exclude an already recorded mark.
+        OR: scope.map(row => ({
+          enrollmentId: row.id,
+          session: { startsAt: { gte: row.startsAt, lt: row.endsAt ?? until } },
+        })),
         session: { startsAt: { gte: from, lt: until }, closedAt: { lte: asOf }, cancelledAt: null },
       },
       _count: true,
