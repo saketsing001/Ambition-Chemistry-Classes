@@ -769,6 +769,99 @@ test('batches and scheduling HTTP integration on disposable local PostgreSQL', a
   assert.equal(activatedList.status, 200)
   assert.ok(activatedList.json.items.length >= 3)
 
+  // A single dashboard save grants batch access and schedules actual, independently editable classes.
+  const inactiveTeacher = await createAccountAndSession(db, Role.TEACHER)
+  await db.roleGrant.update({ where: { id: inactiveTeacher.grantId }, data: { revokedAt: new Date() } })
+  assert.equal((await request(base, '/staff/teachers')).status, 401)
+  assert.equal((await request(base, '/staff/teachers', { headers: teacherA.authHeader })).status, 403)
+  const directory = await request(base, '/staff/teachers', { headers: admin.authHeader })
+  assert.equal(directory.status, 200)
+  assert.deepEqual(directory.json.items.map(t => t.id).sort(), [teacherA.accountId, teacherB.accountId].sort())
+  for (const teacher of directory.json.items) assert.deepEqual(Object.keys(teacher).sort(), ['id', 'name'])
+
+  const initial = {
+    ...morningBatchInput,
+    name: 'January weekday group',
+    teacherIds: [teacherA.accountId, teacherB.accountId],
+    initialSchedule: { until: '2027-01-08', excludeDates: ['2027-01-06'] },
+  }
+  const saveInitial = (body, key) => request(base, '/staff/batches', {
+    method: 'POST', body, headers: { ...admin.authHeader, 'idempotency-key': key },
+  })
+  const assignmentCount = await db.teachingAssignment.count()
+  for (const change of [
+    { teacherIds: [inactiveTeacher.accountId] },
+    { teacherIds: [teacherA.accountId, admin.accountId] },
+    { teacherIds: [teacherA.accountId, teacherA.accountId] },
+    { initialSchedule: { until: '2027-01-30' } },
+    { initialSchedule: { until: '2027-01-03' } },
+    { initialSchedule: { until: '2027-01-04', excludeDates: ['2027-01-04'] } },
+    { initialSchedule: { until: '2027-01-08', excludeDates: ['2027-01-09'] } },
+    { initialSchedule: { from: '2027-01-03', until: '2027-01-08' } },
+    { initialSchedule: { from: '2027-01-07', until: '2027-01-06' } },
+    { endsOn: null, initialSchedule: { until: '2028-01-05' } },
+  ]) {
+    assert.equal((await saveInitial({ ...initial, ...change }, 'create-with-classes')).status, 400)
+    assert.equal(await db.batch.count({ where: { name: initial.name } }), 0)
+    assert.equal(await db.teachingAssignment.count(), assignmentCount)
+  }
+  const saved = await saveInitial(initial, 'create-with-classes')
+  assert.equal(saved.status, 201)
+  const newId = saved.json.id
+  const retry = await saveInitial({ ...initial, teacherIds: [...initial.teacherIds].reverse() }, 'create-with-classes')
+  assert.equal(retry.status, 200)
+  assert.equal(retry.json.id, newId)
+  assert.equal((await saveInitial({ ...initial, teacherIds: [] }, 'create-with-classes')).status, 409)
+  assert.equal((await saveInitial({ ...initial, initialSchedule: { until: '2027-01-08' } }, 'create-with-classes')).status, 409)
+  assert.equal(await db.teachingAssignment.count({ where: { batchId: newId } }), 2)
+  const sessionList = await request(base, `/staff/batches/${newId}/sessions`, { headers: teacherB.authHeader })
+  assert.equal(sessionList.status, 200)
+  assert.deepEqual(sessionList.json.items.map(s => [s.startsAt, s.endsAt, s.teacherId]), [
+    ['2027-01-04T01:30:00.000Z', '2027-01-04T02:30:00.000Z', null],
+    ['2027-01-08T01:30:00.000Z', '2027-01-08T02:30:00.000Z', null],
+  ])
+
+  const term = await saveInitial({
+    ...initial, name: 'Full term', endsOn: '2027-04-30',
+    initialSchedule: { from: '2027-01-11', until: '2027-04-30' },
+  }, 'create-full-term')
+  assert.equal(term.status, 201)
+  const termRows = await db.classSession.findMany({ where: { batchId: term.json.id }, orderBy: { startsAt: 'asc' } })
+  assert.equal(termRows.length, 48)
+  assert.equal(termRows[0].startsAt.toISOString(), '2027-01-11T01:30:00.000Z')
+  assert.equal(termRows.at(-1).startsAt.toISOString(), '2027-04-30T01:30:00.000Z')
+
+  // Both batch teachers can manage the same classes. A stale, locked or foreign
+  // row must roll back the entire selection, including audit and outbox writes.
+  const cancelGroup = (sessions, key = 'cancel-selection', headers = teacherB.authHeader) =>
+    request(base, `/staff/batches/${term.json.id}/sessions/cancel`, {
+      method: 'POST',
+      body: { sessions: sessions.map(({ id, startsAt, endsAt }) => ({ id, startsAt, endsAt })) },
+      headers: { ...headers, 'idempotency-key': key },
+    })
+  const [first, second, locked] = termRows
+  assert.equal((await cancelGroup([], 'empty')).status, 400)
+  assert.equal((await cancelGroup([first, first])).status, 400)
+  assert.equal((await cancelGroup([first, sessionList.json.items[0]])).status, 404)
+  assert.equal((await cancelGroup([first, { ...second, endsAt: first.endsAt }])).status, 409)
+  assert.equal((await cancelGroup([first], 'bad-role', studentEnrolled.authHeader)).status, 403)
+  const outsider = await createAccountAndSession(db, Role.TEACHER)
+  assert.equal((await cancelGroup([first], 'outsider', outsider.authHeader)).status, 403)
+  await db.classSession.update({ where: { id: locked.id }, data: { closedAt: locked.endsAt } })
+  assert.equal((await cancelGroup([first, locked])).status, 409)
+  assert.equal(await db.classSession.count({ where: { batchId: term.json.id, cancelledAt: { not: null } } }), 0)
+  const cancellations = await Promise.all([cancelGroup([first, second]), cancelGroup([second, first])])
+  for (const result of cancellations) {
+    assert.equal(result.status, 200)
+    assert.equal(result.json.cancelledCount, 2)
+  }
+  assert.equal((await cancelGroup([termRows[3]])).status, 409)
+  assert.equal(await db.classSession.count({ where: { batchId: term.json.id, cancelledAt: { not: null } } }), 2)
+  for (const id of [first.id, second.id]) {
+    assert.equal(await db.outboxEvent.count({ where: { eventKey: 'session_cancelled:' + id } }), 1)
+    assert.equal(await db.auditEntry.count({ where: { action: 'SESSION_CANCELLED', subjectRef: 'session:' + id } }), 1)
+  }
+
   // Idempotency replay MUST reject same account/role/key under a NEW grantId after revocation!
   await db.roleGrant.update({ where: { id: admin.grantId }, data: { revokedAt: new Date() } })
   // Revoked grant is immediately rejected with 401.

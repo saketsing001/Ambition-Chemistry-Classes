@@ -14,6 +14,7 @@
     "db:init": "node backend/prisma/init.cjs",
     "db:up": "docker compose up -d --wait postgres",
     "db:migrate": "pnpm --filter api db:migrate",
+    "db:seed:dashboard": "pnpm --filter api db:seed:dashboard",
     "db:seed": "pnpm --filter api db:seed",
     "db:stop": "docker compose stop postgres",
     "db:setup": "pnpm db:init && pnpm db:up && pnpm db:migrate && pnpm db:seed"

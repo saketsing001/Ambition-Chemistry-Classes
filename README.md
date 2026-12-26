@@ -30,9 +30,10 @@ The [complete feature list](docs/FEATURES.md) preserves the original Hinglish re
 
 #### 2. Batch Management
 - Create, update, and manage batches (morning and evening batches are separate batches, even for the same class level).
-- Configure batch name, class, medium (`HINDI` / `ENGLISH`), structured default start/end time, teaching weekdays, starting date, optional ending date, and fees.
+- Configure batch name, class, medium (`HINDI` / `ENGLISH`), default class times, teaching weekdays, starting date, optional ending date, and fees.
+- Admins can search for teachers by name and select multiple teachers when creating a batch. Review the class dates and skip holidays before saving. Classes default to the selected weekdays across the batch dates, up to 366 days at once. An open-ended batch defaults to the end of the starting month. Adjust either date to schedule a shorter period.
 - Configure one-time and installment payment plans.
-- Generate monthly class schedules (`ClassSession`) by date range, weekdays, and excluded holidays; add non-overlapping extra sessions; and reschedule or cancel individual sessions without deleting history.
+- Generate class schedules (`ClassSession`) by date range, weekdays, and excluded holidays; add non-overlapping extra sessions; and reschedule or cancel individual sessions without deleting history.
 - View batch-wise enrolled students and student enrollment counts.
 
 #### 6. Student Management

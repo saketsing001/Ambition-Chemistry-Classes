@@ -8,6 +8,7 @@ import {
   parseUuid,
 } from '../batches/schedule.utils'
 import { activeEnrollmentWhere } from '../access/access.filters'
+import { decodeCursor, encodeCursor, parseLimit } from '../directory/directory.utils'
 import { fail, type Principal } from '../identity/identity.service'
 
 export type AnnouncementResultDto = {
@@ -18,6 +19,22 @@ export type AnnouncementResultDto = {
   batchTargetCount: number
   distinctActiveAudienceCount: number
   createdAt: string
+}
+
+export type StaffAnnouncementHistoryItemDto = {
+  id: string
+  title: string
+  body: string
+  createdAt: string
+  authorName: string | null
+  studentTargetCount: number
+  batchTargetCount: number
+}
+
+export type StaffAnnouncementHistoryPageDto = {
+  items: StaffAnnouncementHistoryItemDto[]
+  nextCursor: string | null
+  total: number
 }
 
 const MAX_STUDENT_TARGETS = 200
@@ -198,5 +215,58 @@ export class AnnouncementsService {
         replayed: false,
       }
     })
+  }
+
+  async listAnnouncements(query: {
+    limit?: unknown
+    cursor?: unknown
+  }): Promise<StaffAnnouncementHistoryPageDto> {
+    const limit = parseLimit(query.limit)
+    const cursor = decodeCursor(query.cursor)
+
+    const cursorWhere = cursor
+      ? {
+          OR: [
+            { createdAt: { lt: cursor.date } },
+            { createdAt: cursor.date, id: { lt: cursor.id } },
+          ],
+        }
+      : undefined
+
+    const [total, rows] = await this.db.$transaction([
+      this.db.announcement.count(),
+      this.db.announcement.findMany({
+        where: cursorWhere,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        select: {
+          id: true,
+          title: true,
+          body: true,
+          createdAt: true,
+          author: { select: { name: true } },
+          _count: { select: { studentTargets: true, batchTargets: true } },
+        },
+      }),
+    ], { isolationLevel: 'RepeatableRead' })
+
+    const hasMore = rows.length > limit
+    const pageRows = hasMore ? rows.slice(0, limit) : rows
+    const last = pageRows[pageRows.length - 1]
+    const nextCursor = hasMore && last ? encodeCursor(last.createdAt, last.id) : null
+
+    return {
+      items: pageRows.map(row => ({
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        createdAt: row.createdAt.toISOString(),
+        authorName: row.author.name,
+        studentTargetCount: row._count.studentTargets,
+        batchTargetCount: row._count.batchTargets,
+      })),
+      nextCursor,
+      total,
+    }
   }
 }

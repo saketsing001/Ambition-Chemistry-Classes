@@ -1,0 +1,529 @@
+/* Student Directory, Student Profile & Batch Roster styles
+ * Uses centralized Design 1 tokens from app/globals.css.
+ */
+
+/* Filter bar card */
+.amb-dir-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.8fr) repeat(3, minmax(140px, 1fr)) minmax(112px, 0.75fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.amb-dir-toolbar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.amb-dir-result-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-dir-active-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Semantic notice banner */
+.amb-dir-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-on-tint);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.amb-dir-note--info {
+  background: var(--bg-blue);
+  border-color: #d2dcff;
+  color: var(--text-blue);
+}
+
+.amb-dir-note-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: inline-flex;
+}
+
+/* Student cell with avatar */
+.amb-dir-student-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.amb-dir-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.amb-dir-avatar--lg {
+  width: 54px;
+  height: 54px;
+  font-size: 18px;
+  border-radius: 16px;
+}
+
+.amb-dir-student-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.amb-dir-student-link {
+  font-weight: 700;
+  color: var(--text-primary);
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.amb-dir-student-link:hover {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}
+
+.amb-dir-cell-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.amb-dir-batch-link {
+  font-weight: 600;
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.amb-dir-batch-link:hover {
+  color: var(--brand-pressed);
+  text-decoration: underline;
+}
+
+.amb-dir-quick-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.amb-dir-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-on-tint);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-dir-action-link:hover {
+  background: var(--bg-blue);
+  border-color: #c8d5ff;
+  color: var(--brand-primary);
+}
+
+/* Search wrapper with clear button */
+.amb-dir-search-box {
+  position: relative;
+}
+
+.amb-dir-search-clear {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amb-dir-search-clear:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Desktop table vs mobile stacked cards */
+.amb-dir-desktop-table {
+  display: block;
+}
+
+.amb-dir-mobile-list {
+  display: none;
+  flex-direction: column;
+}
+
+.amb-dir-mobile-card {
+  padding: 15px 16px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.amb-dir-mobile-card:first-child {
+  border-top: none;
+}
+
+.amb-dir-mobile-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.amb-dir-mobile-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  font-size: 12.5px;
+}
+
+.amb-dir-mobile-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.amb-dir-mobile-meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.amb-dir-mobile-meta-value {
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.amb-dir-mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+/* Profile page layout */
+.amb-profile-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.amb-profile-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-on-tint);
+  text-decoration: none;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border-radius: var(--radius-sm);
+}
+
+.amb-profile-back:hover {
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+}
+
+.amb-profile-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.amb-profile-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.amb-profile-name {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.amb-profile-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.amb-profile-meta-line {
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amb-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.amb-profile-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.amb-dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  margin: 0;
+}
+
+.amb-dl-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.amb-dl-term {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.amb-dl-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.amb-guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.amb-guardian-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.amb-guardian-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.amb-guardian-email {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* Roster panel header */
+.amb-roster-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.amb-roster-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amb-roster-search {
+  min-width: 240px;
+  flex: 1 1 240px;
+}
+
+.amb-roster-limit {
+  width: 126px;
+}
+
+.amb-roster-total-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-dir-table-header {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.amb-dir-muted {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.amb-dir-loading-pad {
+  padding: 20px;
+}
+
+.amb-dir-card-flush {
+  overflow: hidden;
+}
+
+.amb-dir-refresh-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amb-dir-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amb-dir-history-head {
+  margin-bottom: 12px;
+}
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .amb-dir-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .amb-dir-toolbar .amb-dir-search-box {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .amb-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .amb-dir-desktop-table {
+    display: none;
+  }
+
+  .amb-dir-mobile-list {
+    display: flex;
+  }
+
+  .amb-dir-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .amb-dir-toolbar .amb-dir-search-box {
+    grid-column: 1 / -1;
+  }
+
+  .amb-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .amb-roster-controls {
+    width: 100%;
+  }
+
+  .amb-roster-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .amb-roster-limit {
+    width: 100%;
+  }
+}
+
+@media (max-width: 479px) {
+  .amb-dir-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .amb-dir-mobile-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

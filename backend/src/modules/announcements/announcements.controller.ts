@@ -74,6 +74,18 @@ export class AnnouncementsController {
     return this.attendanceReads.getStudentAttendance(user, studentId, { batchId, from, until, limit, cursor })
   }
 
+  @Get('staff/announcements')
+  @UseGuards(AuthGuard)
+  @Roles(Role.ADMIN)
+  listAnnouncements(
+    @Query('limit') limit: unknown,
+    @Query('cursor') cursor: unknown,
+    @Res({ passthrough: true }) res: ServerResponse,
+  ) {
+    res.setHeader('Cache-Control', 'no-store')
+    return this.announcements.listAnnouncements({ limit, cursor })
+  }
+
   @Post('staff/announcements')
   @UseGuards(AuthGuard)
   @Roles(Role.ADMIN)

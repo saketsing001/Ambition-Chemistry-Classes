@@ -1,6 +1,6 @@
 # Local PostgreSQL and shared demo data
 
-Setup installs six demo tables and 24 Priority 1 tables. Only the demo tables receive seed data. See the [active schema](../backend/prisma/schema.prisma) and [design notes](DATABASE_SCHEMA.md). Migrations enable PostgreSQL `btree_gist` to prevent overlapping enrollments and non-cancelled class sessions. Existing empty installations should run `pnpm db:migrate` followed by `pnpm check`. If your database already contains `Batch` rows, follow the [explicit backfill procedure](#upgrading-a-populated-batch-table) before migrating.
+Setup installs six demo tables and 24 Priority 1 tables. The standard seed only fills the demo tables. To see those examples in the admin dashboard, use the [dashboard seed](#local-dashboard-samples). See the [active schema](../backend/prisma/schema.prisma) and [design notes](DATABASE_SCHEMA.md). Migrations enable PostgreSQL `btree_gist` to prevent overlapping enrollments and non-cancelled class sessions. Existing empty installations should run `pnpm db:migrate` followed by `pnpm check`. If your database already contains `Batch` rows, follow the [explicit backfill procedure](#upgrading-a-populated-batch-table) before migrating.
 
 Each developer runs an independent PostgreSQL 17 container. Use the same Git revision for the same starting IDs, relationships and dates. Local changes stay on your machine.
 
@@ -54,13 +54,21 @@ Migration [`202612250004_batch_scheduling`](../backend/prisma/migrations/2026122
 
 3. **Run `pnpm db:migrate` followed by `pnpm check`.** The migration preserves your backfilled `medium` and `defaultWeekdays` values, extracts exact hours and minutes into `defaultStartTime`/`defaultEndTime`, backfills any legacy `ClassSession.endsAt` to `startsAt + 60 minutes`, adds the GiST overlap exclusion constraints, and drops legacy `Batch.timing`.
 
+## Local dashboard samples
+
+After running `pnpm db:setup` or `pnpm db:seed`, run `pnpm db:seed:dashboard` from the repository root. Refresh the admin dashboard. This optional [importer](../backend/prisma/seed-dashboard.ts) only runs against the local `ambition_dev` database.
+
+- Three demo batches include 30 enrolled students, 420 attendance marks, 10 assignments and sample submission history. The timetable covers the previous 14 days, today and the next seven days relative to the first run in India.
+- Historical files are marked as purged. No downloadable files, photos, phone numbers, credentials or staff grants are created. Teacher search still lists only verified, active teacher accounts. Students in these fixtures cannot sign in.
+- Each batch has a stable ID. Re-running the command skips imported batches, preserving changes. It never resets existing data. This is a one-time snapshot, so dates do not move on subsequent runs.
+
 ## Manual staff provisioning
 
 Teachers and admins have sign-in only. An authorized database operator must provision each approved staff member before their first dashboard login. The demo seed creates no staff credentials or application role grants.
 
 1. Confirm the approved identity and role. Create an `Account` or verify ownership of an existing one before reuse. Leave `verifiedAt` unset until identity verification succeeds.
 2. Add a `RoleGrant` for that account with exactly the approved role, `TEACHER` or `ADMIN`. Record the approval and operator in the audit trail. Document the first admin's approval separately if no application actor exists yet.
-3. For a teacher, add a `TeachingAssignment` for each approved batch. Check both the active role and the batch assignment on staff requests.
+3. For a new batch, the admin can select existing verified teachers in the dashboard. Saving creates a `TeachingAssignment` for each selected teacher. Existing batches still require manual provisioning of additional assignments. Check both the active role and the batch assignment on staff requests.
 4. On removal, revoke the grant and its sessions, end any affected teaching assignments and audit the change. Preserve the historical records.
 
 This is the provisioning policy. The [staff sign-in method](DATABASE_SCHEMA.md#decisions-for-the-team) and identity storage format are still open. Do not insert raw phone numbers into lookup fields or treat a manually created account as proof of identity.
@@ -100,7 +108,7 @@ Run `pnpm db:up` at the start of the day. Open three terminals in the repository
 2. Run `pnpm dashboard` and open the [staff dashboard](http://localhost:3000).
 3. Run `pnpm mobile` and follow Expo's prompts. See [mobile setup](../frontend/mobile/README.md) for physical phones.
 
-The current screens check API connectivity only. The seed creates fictional database records without credentials or OTPs. Login, roster and progress screens still require authorized API routes. Keep database access in the backend. Never put the connection string in frontend configuration.
+The dashboard uses authenticated API routes. Sign in with a provisioned staff account. The seed creates fictional records without credentials or OTPs. Keep database access in the backend. Never put the connection string in frontend configuration.
 
 ## Existing installations and troubleshooting
 

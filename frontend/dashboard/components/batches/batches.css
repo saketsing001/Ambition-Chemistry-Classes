@@ -1,0 +1,1097 @@
+/* Ambition Chemistry Classes — Batches & Monthly Scheduling styles.
+ * Reuses centralized Design 1 tokens from app/globals.css.
+ */
+
+.amb-batch-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+
+.amb-batch-filter-group {
+  min-width: 150px;
+  flex: 1 1 160px;
+  max-width: 220px;
+}
+
+.amb-batch-filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-batch-filter-toggle:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.amb-batch-filter-toggle input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-primary);
+  margin: 0;
+  cursor: pointer;
+}
+
+.amb-batch-filter-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.amb-batch-count-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.amb-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.amb-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-xs);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-segmented-btn:hover {
+  color: var(--text-primary);
+}
+
+.amb-segmented-btn[aria-pressed='true'] {
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  box-shadow: 0 1px 2px rgba(25, 36, 61, 0.08);
+}
+
+/* Batch cards grid */
+.amb-batch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.amb-batch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  min-width: 0;
+}
+
+.amb-batch-card:hover {
+  border-color: var(--brand-periwinkle);
+  color: inherit;
+}
+
+.amb-batch-card--archived {
+  background: var(--bg-subtle);
+}
+
+.amb-batch-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.amb-batch-card-title {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.amb-batch-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.amb-batch-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.amb-batch-card--archived .amb-batch-schedule {
+  background: var(--bg-surface);
+}
+
+.amb-batch-schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-batch-tz {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.amb-weekday-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.amb-weekday-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.amb-weekday-pill--muted {
+  background: var(--bg-neutral);
+  color: var(--text-on-tint);
+}
+
+.amb-batch-card-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amb-batch-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-batch-stat-value {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.amb-batch-teachers {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Batch Detail Header */
+.amb-batch-back-row {
+  margin-bottom: 14px;
+}
+
+.amb-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-height: 36px;
+}
+
+.amb-back-link:hover {
+  color: var(--brand-primary);
+}
+
+.amb-batch-hero {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 22px 24px;
+  margin-bottom: 20px;
+}
+
+.amb-batch-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.amb-batch-hero-title {
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.amb-batch-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.amb-batch-summary-item {
+  min-width: 0;
+}
+
+.amb-batch-summary-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.amb-batch-summary-value {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Weekday selector inside modals */
+.amb-weekday-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amb-weekday-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-weekday-check:hover {
+  border-color: var(--border-strong);
+}
+
+.amb-weekday-check--active {
+  background: var(--bg-blue);
+  border-color: var(--brand-primary);
+  color: var(--text-blue);
+}
+
+.amb-weekday-check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.amb-weekday-check:focus-within {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Form layout helpers inside modals */
+.amb-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.amb-form-grid--3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.amb-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.amb-batch-create-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.amb-batch-create-heading {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.amb-batch-create-copy {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.amb-batch-optional {
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.amb-batch-holidays {
+  margin-top: 10px;
+}
+
+.amb-batch-holidays button {
+  min-height: 34px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.amb-batch-holidays button:hover,
+.amb-batch-holidays button:focus-visible {
+  border-color: currentColor;
+}
+
+.amb-batch-preview-count {
+  color: var(--brand-primary);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-teacher-picker .amb-chip-list {
+  margin-bottom: 8px;
+}
+
+.amb-teacher-results {
+  margin-top: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.amb-teacher-results p,
+.amb-teacher-results button {
+  padding: 10px 14px;
+}
+
+.amb-teacher-results button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: var(--bg-surface);
+  cursor: pointer;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.amb-teacher-results button:hover,
+.amb-teacher-results button:focus-visible {
+  background: var(--bg-blue);
+  color: var(--text-blue);
+}
+
+.amb-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.48;
+  font-weight: 500;
+}
+
+.amb-notice--info {
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  border: 1px solid rgba(52, 87, 213, 0.18);
+}
+
+.amb-notice--amber {
+  background: var(--bg-amber);
+  color: var(--text-amber);
+  border: 1px solid rgba(128, 85, 18, 0.18);
+}
+
+.amb-notice--error {
+  background: var(--bg-error);
+  color: var(--text-error);
+  border: 1px solid rgba(150, 55, 55, 0.22);
+}
+
+.amb-notice--sage {
+  background: var(--bg-sage);
+  color: var(--text-sage);
+  border: 1px solid rgba(24, 91, 66, 0.2);
+}
+
+/* Timetable Calendar */
+.amb-cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.amb-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amb-cal-month-title {
+  min-width: 156px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+}
+
+.amb-cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amb-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.amb-cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amb-cal-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.amb-cal-dot--scheduled {
+  background: var(--brand-primary);
+}
+
+.amb-cal-dot--rescheduled {
+  background: #c88719;
+}
+
+.amb-cal-dot--closed {
+  background: var(--status-success);
+}
+
+.amb-cal-dot--cancelled {
+  background: var(--status-error);
+}
+
+.amb-cal-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.amb-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(128px, 1fr));
+  min-width: 896px;
+}
+
+.amb-cal-weekday-head {
+  padding: 10px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.amb-cal-weekday-head:nth-child(7n) {
+  border-right: none;
+}
+
+.amb-cal-cell {
+  min-height: 118px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.amb-cal-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.amb-cal-cell--outside {
+  background: var(--bg-subtle);
+}
+
+.amb-cal-cell--today {
+  background: #f5f8ff;
+}
+
+.amb-cal-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.amb-cal-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-cal-cell--outside .amb-cal-day-num {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.amb-cal-cell--today .amb-cal-day-num {
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+}
+
+.amb-cal-add-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-cal-cell:hover .amb-cal-add-btn,
+.amb-cal-add-btn:focus-visible {
+  opacity: 1;
+}
+
+.amb-cal-add-btn:hover {
+  background: var(--bg-blue);
+  color: var(--brand-primary);
+}
+
+.amb-cal-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  text-align: left;
+  width: 100%;
+  font-size: 11.5px;
+  line-height: 1.3;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    filter var(--duration-fast) var(--ease-standard);
+}
+
+.amb-cal-slot:hover {
+  border-color: var(--brand-primary);
+}
+
+.amb-cal-slot--rescheduled {
+  background: var(--bg-amber);
+  color: var(--text-amber);
+  border-color: rgba(128, 85, 18, 0.22);
+}
+
+.amb-cal-slot--closed {
+  background: var(--bg-sage);
+  color: var(--text-sage);
+  border-color: rgba(24, 91, 66, 0.2);
+}
+
+.amb-cal-slot--cancelled {
+  background: var(--bg-subtle);
+  color: var(--text-error);
+  border: 1px dashed rgba(150, 55, 55, 0.45);
+}
+
+.amb-cal-slot-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-cal-slot--cancelled .amb-cal-slot-time {
+  color: var(--text-secondary);
+}
+
+.amb-cal-slot-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+/* Session detail popover card inside calendar tab */
+.amb-session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.amb-session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-metric);
+  flex-wrap: wrap;
+}
+
+.amb-session-row--cancelled {
+  background: var(--bg-subtle);
+}
+
+.amb-session-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.amb-session-row-date {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-session-row-time {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.amb-session-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Holiday chips & preview list */
+.amb-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.amb-chip-removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-amber);
+  color: var(--text-amber);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-chip-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: rgba(128, 85, 18, 0.14);
+  color: var(--text-amber);
+  padding: 0;
+}
+
+.amb-chip-remove-btn:hover {
+  background: rgba(128, 85, 18, 0.25);
+}
+
+.amb-preview-box {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  padding: 14px;
+}
+
+.amb-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.amb-preview-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.amb-preview-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 144px;
+  overflow-y: auto;
+}
+
+.amb-preview-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-preview-pill--scheduled {
+  background: var(--bg-blue);
+  color: var(--text-blue);
+}
+
+.amb-preview-pill--holiday {
+  background: var(--bg-amber);
+  color: var(--text-amber);
+  text-decoration: line-through;
+}
+
+.amb-preview-pill--out {
+  background: var(--bg-neutral);
+  color: var(--text-on-tint);
+  text-decoration: line-through;
+}
+
+/* Fee Plans Editor */
+.amb-plan-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.amb-plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amb-plan-amount {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-plan-part-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.amb-plan-seq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.amb-details-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amb-details-k {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.amb-details-v {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsive adjustments */
+@media (max-width: 720px) {
+  .amb-form-grid,
+  .amb-form-grid--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .amb-plan-part-row {
+    grid-template-columns: 1fr;
+  }
+
+  .amb-batch-filter-group {
+    max-width: none;
+    min-width: 100%;
+  }
+
+  .amb-batch-filter-meta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .amb-batch-hero {
+    padding: 18px 16px;
+  }
+
+  .amb-batch-hero-title {
+    font-size: 22px;
+  }
+
+  .amb-cal-add-btn {
+    opacity: 1;
+  }
+
+  .amb-session-row {
+    padding: 12px 14px;
+  }
+}
+
+/* Batch-wide class times and date selection */
+.amb-class-row, .amb-class-controls, .amb-class-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.amb-class-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.amb-class-controls {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.amb-class-clock {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  color: var(--text-blue);
+  background: var(--bg-blue);
+  border-radius: var(--radius-md);
+}
+
+.amb-class-dates {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.amb-class-dates .amb-class-controls {
+  align-items: flex-end;
+}
+
+.amb-class-dates .amb-card-subtitle {
+  margin: 12px 0;
+}
+
+.amb-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
+  max-height: 320px;
+  overflow-y: auto;
+  gap: 8px;
+}
+
+.amb-class-date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amb-class-date input {
+  accent-color: var(--brand-primary);
+  width: 16px;
+  height: 16px;
+}
+
+.amb-class-date:has(:checked), .amb-class-date:focus-within {
+  color: var(--text-blue);
+  background: var(--bg-blue);
+  border-color: var(--brand-primary);
+}
+
+.amb-class-date[data-locked="true"] {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.amb-class-review {
+  padding-left: 20px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 12px;
+}

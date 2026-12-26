@@ -1,0 +1,439 @@
+/* Attendance views & embedded StudentAttendancePanel styles.
+ * Uses centralized Design 1 tokens from app/globals.css.
+ */
+
+.att-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.att-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.att-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.att-title {
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.att-subtitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.att-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Filter bar */
+.att-controls-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(190px, 0.9fr) auto;
+  gap: 14px;
+  align-items: start;
+}
+
+.att-date-quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.att-tz-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.att-tz-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.att-readonly-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Summary KPI strip */
+.att-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.att-summary-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.att-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-metric);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.att-stat-card--sage {
+  background: var(--bg-sage);
+  border-color: rgba(24, 91, 66, 0.14);
+}
+
+.att-stat-card--error {
+  background: var(--bg-error);
+  border-color: rgba(150, 55, 55, 0.14);
+}
+
+.att-stat-card--neutral {
+  background: var(--bg-neutral);
+  border-color: var(--border-default);
+}
+
+.att-stat-card--blue {
+  background: var(--bg-blue);
+  border-color: rgba(52, 87, 213, 0.14);
+}
+
+.att-stat-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-on-tint);
+}
+
+.att-stat-card--sage .att-stat-label {
+  color: var(--text-sage);
+}
+
+.att-stat-card--error .att-stat-label {
+  color: var(--text-error);
+}
+
+.att-stat-card--blue .att-stat-label {
+  color: var(--text-blue);
+}
+
+.att-stat-value {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.att-stat-card--sage .att-stat-value {
+  color: var(--text-sage);
+}
+
+.att-stat-card--error .att-stat-value {
+  color: var(--text-error);
+}
+
+.att-stat-card--blue .att-stat-value {
+  color: var(--text-blue);
+}
+
+.att-stat-value--unavailable {
+  color: var(--text-secondary);
+}
+
+.att-stat-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-on-tint);
+}
+
+/* Session cards */
+.att-session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.att-session-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.att-session-card--cancelled {
+  background: var(--bg-subtle);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.att-session-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.att-session-card--cancelled .att-session-header {
+  border-bottom-color: transparent;
+  padding-bottom: 12px;
+}
+
+.att-session-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.att-session-time {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.att-session-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.att-session-counts {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.att-cancelled-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 20px 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-neutral);
+  border: 1px solid var(--border-default);
+  font-size: 13px;
+  color: var(--text-on-tint);
+}
+
+.att-cancelled-zero {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.att-student-link {
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.att-student-link:hover {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}
+
+.att-unnamed {
+  color: var(--text-secondary);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Info banner / legend */
+.att-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Embedded StudentAttendancePanel */
+.att-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.att-panel-filters {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.3fr) minmax(160px, 0.9fr) minmax(160px, 0.9fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.att-filter-action {
+  margin-top: 24px;
+}
+
+.att-panel-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.att-desktop-table {
+  display: block;
+}
+
+.att-mobile-list {
+  display: none;
+}
+
+.att-mobile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.att-mobile-card:last-child {
+  border-bottom: none;
+}
+
+.att-mobile-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.att-mobile-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.att-divider-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-blue);
+  color: var(--text-blue);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.att-error-inline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-error);
+  margin-top: 6px;
+}
+
+@media (max-width: 1023px) {
+  .att-summary-grid--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .att-panel-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .att-controls-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .att-date-quick,
+  .att-filter-action {
+    margin-top: 0;
+  }
+
+  .att-summary-grid,
+  .att-summary-grid--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .att-panel-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .att-cancelled-notice {
+    flex-direction: column;
+  }
+
+  .att-cancelled-zero {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .att-title {
+    font-size: 22px;
+  }
+
+  .att-desktop-table {
+    display: none;
+  }
+
+  .att-mobile-list {
+    display: block;
+  }
+
+  .att-session-header,
+  .att-session-counts {
+    padding: 14px 16px;
+  }
+
+  .att-cancelled-notice {
+    margin: 0 16px 14px;
+  }
+}

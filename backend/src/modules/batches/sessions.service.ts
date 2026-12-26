@@ -26,6 +26,7 @@ import {
 
 export type StaffSessionDto = {
   id: string
+  hasAttendance?: boolean
   batchId: string
   teacherId: string | null
   startsAt: string
@@ -57,7 +58,7 @@ export type StudentSessionDto = {
   cancelledAt: string | null
 }
 
-const MAX_BULK_DAYS = 62
+const MAX_BULK_DAYS = 366
 const MAX_CLOSE_OFFSET_MINUTES = 24 * 60
 
 type BatchScheduleRow = {
@@ -142,10 +143,19 @@ function rethrowScheduleDbError(error: unknown): never {
   throw error
 }
 
-function parseExcludeDates(value: unknown): string[] {
+export function validateScheduleRange(from: string, to: string): number {
+  if (to < from) fail(400, 'INVALID_INPUT', 'to date must be on or after from date.')
+  const spanDays = daysBetweenDateStr(from, to) + 1
+  if (spanDays > MAX_BULK_DAYS) {
+    fail(400, 'INVALID_INPUT', `Date range cannot exceed ${MAX_BULK_DAYS} days.`)
+  }
+  return spanDays
+}
+
+export function parseExcludeDates(value: unknown): string[] {
   if (value === undefined) return []
   if (!Array.isArray(value) || value.length > MAX_BULK_DAYS) {
-    fail(400, 'INVALID_INPUT', 'Invalid excludeDates. Provide up to 62 YYYY-MM-DD dates.')
+    fail(400, 'INVALID_INPUT', 'Invalid excludeDates. Provide up to 366 YYYY-MM-DD dates.')
   }
   const set = new Set<string>()
   for (const item of value) {
@@ -314,6 +324,98 @@ export class SessionsService {
     }
   }
 
+  // The caller owns the transaction and has either just created or locked the batch.
+  async generateInTransaction(
+    tx: Prisma.TransactionClient,
+    actor: Principal,
+    batch: BatchScheduleRow,
+    now: Date,
+    options: {
+      from: string
+      to: string
+      weekdays?: Weekday[]
+      excludeDates: string[]
+      startTime?: string
+      endTime?: string
+      closeOffsetMinutes?: number
+      requestedTeacherId?: string | null
+    },
+  ) {
+    const batchId = batch.id
+    const { from, to, weekdays, excludeDates, startTime, endTime, closeOffsetMinutes, requestedTeacherId } = options
+    const spanDays = validateScheduleRange(from, to)
+    const effectiveStartStr = startTime ?? formatTimeOfDay(batch.defaultStartTime)
+    const effectiveEndStr = endTime ?? formatTimeOfDay(batch.defaultEndTime)
+    if (effectiveEndStr <= effectiveStartStr) {
+      fail(400, 'INVALID_INPUT', 'endTime must be after startTime.')
+    }
+
+    const activeWeekdays = new Set<Weekday>(weekdays ?? batch.defaultWeekdays)
+    const holidays = new Set(excludeDates)
+    const batchStartStr = formatDateOnly(batch.startsOn)
+    const batchEndStr = batch.endsOn ? formatDateOnly(batch.endsOn) : null
+
+    const teacher = await this.resolveSessionTeacher(tx, actor, batchId, requestedTeacherId)
+    const policyVersion = locationPolicyVersion()
+
+    const candidates: Array<{ startsAt: Date; endsAt: Date; closesAt: Date }> = []
+    let skippedOutOfRangeDates = 0
+    let skippedHolidayDates = 0
+
+    for (let i = 0; i < spanDays; i++) {
+      const dateStr = addDaysToDateStr(from, i)
+      if (!activeWeekdays.has(weekdayOfDateStr(dateStr))) continue
+      if (dateStr < batchStartStr || (batchEndStr !== null && dateStr > batchEndStr)) {
+        skippedOutOfRangeDates++
+        continue
+      }
+      if (holidays.has(dateStr)) {
+        skippedHolidayDates++
+        continue
+      }
+      const startsAt = zonedLocalToUtc(dateStr, effectiveStartStr, batch.timeZone)
+      const endsAt = zonedLocalToUtc(dateStr, effectiveEndStr, batch.timeZone)
+      if (endsAt <= startsAt) {
+        fail(400, 'INVALID_SCHEDULE_TIME', 'Session end time must be after start time.')
+      }
+      const closesAt =
+        closeOffsetMinutes !== undefined
+          ? new Date(startsAt.getTime() + closeOffsetMinutes * 60_000)
+          : endsAt
+      candidates.push({ startsAt, endsAt, closesAt })
+    }
+
+    if (candidates.length === 0) {
+      fail(400, 'NO_SESSIONS_TO_GENERATE', 'No class sessions matched the selected range and filters.')
+    }
+
+    await this.assertNoOverlaps(tx, batchId, teacher.teacherId, candidates)
+
+    const created = await tx.classSession.createManyAndReturn({
+      data: candidates.map(item => ({
+        ...item,
+        batchId,
+        teacherId: teacher.teacherId,
+        teachingAssignmentId: teacher.teachingAssignmentId,
+        locationPolicyVersion: policyVersion,
+      })),
+    })
+    // PostgreSQL does not guarantee the order of RETURNING rows.
+    created.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+
+    await tx.auditEntry.create({
+      data: {
+        actorId: actor.accountId,
+        actorRole: actor.role,
+        action: 'SESSION_BULK_GENERATED',
+        subjectRef: 'batch:' + batchId,
+        occurredAt: now,
+      },
+    })
+
+    return { created, skippedOutOfRangeDates, skippedHolidayDates }
+  }
+
   async bulkGenerateSessions(
     actor: Principal,
     rawBatchId: string,
@@ -335,11 +437,7 @@ export class SessionsService {
 
     const from = parseDateOnly(body.from, 'from')
     const to = parseDateOnly(body.to, 'to')
-    if (to.str < from.str) fail(400, 'INVALID_INPUT', 'to date must be on or after from date.')
-    const spanDays = daysBetweenDateStr(from.str, to.str) + 1
-    if (spanDays > MAX_BULK_DAYS) {
-      fail(400, 'INVALID_INPUT', `Date range cannot exceed ${MAX_BULK_DAYS} days.`)
-    }
+    validateScheduleRange(from.str, to.str)
 
     const weekdays = body.weekdays === undefined ? undefined : parseWeekdays(body.weekdays, 'weekdays')
     const excludeDates = parseExcludeDates(body.excludeDates)
@@ -410,78 +508,12 @@ export class SessionsService {
         if (!batch) fail(404, 'BATCH_NOT_FOUND', 'Batch not found.')
         if (batch.archivedAt !== null) fail(409, 'BATCH_ARCHIVED', 'Cannot schedule sessions for an archived batch.')
 
-        const effectiveStartStr = startTime?.str ?? formatTimeOfDay(batch.defaultStartTime)
-        const effectiveEndStr = endTime?.str ?? formatTimeOfDay(batch.defaultEndTime)
-        if (effectiveEndStr <= effectiveStartStr) {
-          fail(400, 'INVALID_INPUT', 'endTime must be after startTime.')
-        }
-
-        const activeWeekdays = new Set<Weekday>(weekdays ?? batch.defaultWeekdays)
-        const holidays = new Set(excludeDates)
-        const batchStartStr = formatDateOnly(batch.startsOn)
-        const batchEndStr = batch.endsOn ? formatDateOnly(batch.endsOn) : null
-
-        const teacher = await this.resolveSessionTeacher(tx, actor, batchId, requestedTeacherId)
-        const policyVersion = locationPolicyVersion()
-
-        const candidates: Array<{ startsAt: Date; endsAt: Date; closesAt: Date }> = []
-        let skippedOutOfRangeDates = 0
-        let skippedHolidayDates = 0
-
-        for (let i = 0; i < spanDays; i++) {
-          const dateStr = addDaysToDateStr(from.str, i)
-          if (!activeWeekdays.has(weekdayOfDateStr(dateStr))) continue
-          if (dateStr < batchStartStr || (batchEndStr !== null && dateStr > batchEndStr)) {
-            skippedOutOfRangeDates++
-            continue
-          }
-          if (holidays.has(dateStr)) {
-            skippedHolidayDates++
-            continue
-          }
-          const startsAt = zonedLocalToUtc(dateStr, effectiveStartStr, batch.timeZone)
-          const endsAt = zonedLocalToUtc(dateStr, effectiveEndStr, batch.timeZone)
-          if (endsAt <= startsAt) {
-            fail(400, 'INVALID_SCHEDULE_TIME', 'Session end time must be after start time.')
-          }
-          const closesAt =
-            closeOffsetMinutes !== undefined
-              ? new Date(startsAt.getTime() + closeOffsetMinutes * 60_000)
-              : endsAt
-          candidates.push({ startsAt, endsAt, closesAt })
-        }
-
-        if (candidates.length === 0) {
-          fail(400, 'NO_SESSIONS_TO_GENERATE', 'No class sessions matched the selected range and filters.')
-        }
-
-        await this.assertNoOverlaps(tx, batchId, teacher.teacherId, candidates)
-
-        const created: SessionRow[] = []
-        for (const item of candidates) {
-          const row = await tx.classSession.create({
-            data: {
-              batchId,
-              teacherId: teacher.teacherId,
-              teachingAssignmentId: teacher.teachingAssignmentId,
-              startsAt: item.startsAt,
-              endsAt: item.endsAt,
-              closesAt: item.closesAt,
-              locationPolicyVersion: policyVersion,
-            },
-          })
-          created.push(row)
-        }
-
-        await tx.auditEntry.create({
-          data: {
-            actorId: actor.accountId,
-            actorRole: actor.role,
-            action: 'SESSION_BULK_GENERATED',
-            subjectRef: 'batch:' + batchId,
-            occurredAt: now,
+        const { created, skippedOutOfRangeDates, skippedHolidayDates } = await this.generateInTransaction(
+          tx, actor, batch, now, {
+            from: from.str, to: to.str, weekdays, excludeDates,
+            startTime: startTime?.str, endTime: endTime?.str, closeOffsetMinutes, requestedTeacherId,
           },
-        })
+        )
 
         if (idempotencyKey) {
           const resourceRef = JSON.stringify({
@@ -534,13 +566,14 @@ export class SessionsService {
         ...(fromInstant !== undefined && { endsAt: { gt: fromInstant } }),
         ...(untilInstant !== undefined && { startsAt: { lt: untilInstant } }),
       },
+      include: { _count: { select: { marks: true } } },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     })
 
     return {
       batchId: batch.id,
       timeZone: batch.timeZone,
-      items: rows.map(toStaffSessionDto),
+      items: rows.map(row => ({ ...toStaffSessionDto(row), hasAttendance: row._count.marks > 0 })),
     }
   }
 
@@ -768,6 +801,87 @@ export class SessionsService {
     }
   }
 
+  private async recordCancellations(
+    tx: Prisma.TransactionClient,
+    actor: Principal,
+    ids: string[],
+    now: Date,
+  ) {
+    await tx.outboxEvent.createMany({
+      data: ids.map(id => ({
+        eventKey: 'session_cancelled:' + id,
+        kind: 'SESSION_CANCELLED' as const,
+        sourceRef: 'session:' + id,
+        occurredAt: now,
+      })),
+    })
+    await tx.auditEntry.createMany({
+      data: ids.map(id => ({
+        actorId: actor.accountId,
+        actorRole: actor.role,
+        action: 'SESSION_CANCELLED',
+        subjectRef: 'session:' + id,
+        occurredAt: now,
+      })),
+    })
+  }
+
+  async cancelSelected(actor: Principal, rawBatchId: string, body: unknown, key?: string) {
+    const batchId = parseUuid(rawBatchId, 'batch ID')
+    if (!isPlainObject(body)) fail(400, 'INVALID_INPUT', 'Invalid request body.')
+    assertAllowedKeys(body, ['sessions'])
+    if (!Array.isArray(body.sessions) || !body.sessions.length || body.sessions.length > MAX_BULK_DAYS) {
+      fail(400, 'INVALID_INPUT', `Choose between 1 and ${MAX_BULK_DAYS} classes.`)
+    }
+    const selected = body.sessions.map(row => {
+      if (!isPlainObject(row)) fail(400, 'INVALID_INPUT', 'Invalid class selection.')
+      assertAllowedKeys(row, ['id', 'startsAt', 'endsAt'])
+      return {
+        id: parseUuid(row.id, 'session ID'),
+        startsAt: parseIsoInstant(row.startsAt, 'startsAt').toISOString(),
+        endsAt: parseIsoInstant(row.endsAt, 'endsAt').toISOString(),
+      }
+    }).sort((a, b) => a.id.localeCompare(b.id))
+    const ids = selected.map(row => row.id)
+    if (new Set(ids).size !== ids.length) fail(400, 'INVALID_INPUT', 'Duplicate class selection.')
+    const operation = 'CANCEL_SESSIONS:' + batchId
+    const fingerprint = fingerprintPayload({ batchId, selected })
+
+    return this.db.$transaction(async tx => {
+      const now = new Date()
+      await this.ensureBatchWriteScope(tx, actor, batchId)
+      if (key && await checkOrLockRequestKey(tx, actor, operation, key, fingerprint, now)) {
+        return { cancelledCount: ids.length }
+      }
+
+      // Lock in a stable order before checking the times shown in the confirmation dialog.
+      await tx.$queryRaw`SELECT id FROM "Batch" WHERE id = ${batchId}::uuid FOR UPDATE`
+      const batch = await tx.batch.findUnique({ where: { id: batchId }, select: { archivedAt: true } })
+      if (!batch) fail(404, 'BATCH_NOT_FOUND', 'Batch not found.')
+      if (batch.archivedAt) fail(409, 'BATCH_ARCHIVED', 'Cannot change an archived batch.')
+      const rows = await tx.$queryRaw<Pick<SessionRow, 'id' | 'startsAt' | 'endsAt' | 'closedAt' | 'cancelledAt'>[]>`
+        SELECT id, "startsAt", "endsAt", "closedAt", "cancelledAt" FROM "ClassSession"
+        WHERE "batchId" = ${batchId}::uuid AND id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})
+        ORDER BY id FOR UPDATE`
+      if (rows.length !== ids.length) fail(404, 'SESSION_NOT_FOUND', 'One or more classes were not found.')
+      const expected = new Map(selected.map(row => [row.id, row]))
+      for (const row of rows) {
+        const snapshot = expected.get(row.id)
+        if (snapshot?.startsAt !== row.startsAt.toISOString() || snapshot.endsAt !== row.endsAt.toISOString()) {
+          fail(409, 'SESSION_CHANGED', 'A class was rescheduled. Review the updated dates and try again.')
+        }
+        if (row.closedAt || row.cancelledAt) fail(409, 'SESSION_LOCKED', 'A class was closed or cancelled. Review your selection.')
+      }
+      const marked = await tx.attendance.findFirst({ where: { sessionId: { in: ids } }, select: { sessionId: true } })
+      if (marked) fail(409, 'SESSION_LOCKED', 'Classes with recorded attendance cannot be cancelled.')
+
+      await tx.classSession.updateMany({ where: { batchId, id: { in: ids } }, data: { cancelledAt: now } })
+      await this.recordCancellations(tx, actor, ids, now)
+      if (key) await saveRequestKey(tx, actor, operation, key, fingerprint, batchId, now)
+      return { cancelledCount: ids.length }
+    })
+  }
+
   async cancelSession(
     actor: Principal,
     rawSessionId: string,
@@ -818,24 +932,7 @@ export class SessionsService {
         data: { cancelledAt: now },
       })
 
-      await tx.outboxEvent.create({
-        data: {
-          eventKey: `session_cancelled:${sessionId}`,
-          kind: 'SESSION_CANCELLED',
-          sourceRef: 'session:' + sessionId,
-          occurredAt: now,
-        },
-      })
-
-      await tx.auditEntry.create({
-        data: {
-          actorId: actor.accountId,
-          actorRole: actor.role,
-          action: 'SESSION_CANCELLED',
-          subjectRef: 'session:' + sessionId,
-          occurredAt: now,
-        },
-      })
+      await this.recordCancellations(tx, actor, [sessionId], now)
 
       if (idempotencyKey) {
         await saveRequestKey(tx, actor, operation, idempotencyKey, fingerprint, sessionId, now)

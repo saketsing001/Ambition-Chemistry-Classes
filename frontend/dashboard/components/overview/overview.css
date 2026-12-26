@@ -1,0 +1,456 @@
+/* Ambition Chemistry Classes — Overview Dashboard (Design 1)
+ * Scoped layout and refinement styles built strictly on globals.css tokens.
+ */
+
+.amb-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header row */
+.amb-overview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.amb-overview-greeting {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.amb-overview-date {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Asymmetric two-column layout matching Design 1 (~1.8:1) */
+.amb-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.amb-overview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Focal royal-blue Up Next hero */
+.amb-overview-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-hero);
+  background: linear-gradient(125deg, #1e38a1 0%, #3457d5 56%, #4d61cb 100%);
+  color: var(--text-on-brand);
+  padding: 22px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 180px;
+}
+
+.amb-overview-hero-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 440px;
+}
+
+.amb-overview-hero-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.amb-overview-hero-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-on-brand-muted);
+}
+
+.amb-overview-hero-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--text-on-brand);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.amb-overview-hero-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+}
+
+.amb-overview-hero-title {
+  margin-top: 10px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-on-brand);
+  overflow-wrap: anywhere;
+}
+
+.amb-overview-hero-meta {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--text-on-brand-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-overview-hero-meta-seg {
+  white-space: nowrap;
+}
+
+.amb-overview-hero-meta-dot {
+  opacity: 0.72;
+  user-select: none;
+}
+
+.amb-overview-hero-actions {
+  margin-top: 16px;
+}
+
+.amb-overview-hero-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--text-on-brand);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-overview-hero-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.44);
+  color: var(--text-on-brand);
+}
+
+/* Today's classes rows */
+.amb-overview-classes-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.amb-overview-class-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.amb-overview-class-row + .amb-overview-class-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.amb-overview-class-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  margin-left: -10px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-overview-class-main:hover {
+  background: var(--bg-subtle);
+  color: inherit;
+}
+
+.amb-overview-class-row--cancelled .amb-class-title {
+  color: var(--text-secondary);
+}
+
+.amb-overview-class-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amb-overview-class-time {
+  width: 66px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-overview-class-time-primary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.amb-overview-class-time-secondary {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.amb-overview-class-manage {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-overview-class-manage:hover {
+  background: var(--bg-blue);
+  border-color: var(--brand-primary);
+  color: var(--brand-pressed);
+}
+
+.amb-overview-class-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  display: inline-flex;
+}
+
+/* Announcements card rows */
+.amb-overview-ann-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.amb-overview-ann-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.amb-overview-ann-row:hover {
+  background: var(--bg-subtle);
+  color: inherit;
+}
+
+.amb-overview-ann-row + .amb-overview-ann-row {
+  border-top: 1px solid var(--border-subtle);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.amb-overview-ann-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.amb-overview-ann-title {
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amb-overview-ann-meta {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-overview-ann-managed {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.amb-overview-ann-managed-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.amb-overview-ann-managed-desc {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Student overview card header */
+.amb-overview-students-header {
+  padding: 14px 22px 12px;
+  margin-bottom: 0;
+}
+
+.amb-overview-student-link {
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.amb-overview-student-link:hover {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}
+
+.amb-overview-batch-link {
+  font-weight: 500;
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.amb-overview-batch-link:hover {
+  color: var(--brand-pressed);
+  text-decoration: underline;
+}
+
+.amb-overview-muted {
+  color: var(--text-secondary);
+}
+
+/* Loading skeleton layout */
+.amb-overview-kpi-skel {
+  height: 82px;
+  border-radius: var(--radius-card);
+}
+
+.amb-overview-hero-skel {
+  height: 196px;
+  border-radius: var(--radius-hero);
+}
+
+.amb-overview-chart-skel {
+  height: 292px;
+  border-radius: var(--radius-card);
+}
+
+.amb-overview-rail-skel {
+  height: 260px;
+  border-radius: var(--radius-card);
+}
+
+/* Compact KPI & chart density matching 1440×960 Design 1 fold */
+.amb-overview-kpi-row .amb-kpi-card {
+  padding: 14px 18px;
+}
+
+.amb-overview .amb-chart-body {
+  margin-top: 12px;
+}
+
+.amb-overview .amb-paired-chart {
+  min-height: 170px;
+  padding-top: 18px;
+}
+
+.amb-overview .amb-bar-track {
+  height: 112px;
+}
+
+.amb-overview-kpi-row .amb-kpi-value--unavailable {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Responsive */
+@media (max-width: 1160px) {
+  .amb-overview-hero {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .amb-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .amb-overview-greeting {
+    font-size: 23px;
+  }
+
+  .amb-overview-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px;
+    min-height: auto;
+  }
+
+  .amb-overview-hero-title {
+    font-size: 22px;
+  }
+
+  .amb-overview-students-header {
+    padding: 16px 16px 12px;
+  }
+}
