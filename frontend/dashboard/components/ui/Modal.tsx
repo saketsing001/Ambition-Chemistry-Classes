@@ -41,6 +41,16 @@ export function Modal({
   const descId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  const closeOnEscapeRef = useRef(closeOnEscape)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    closeOnEscapeRef.current = closeOnEscape
+  }, [closeOnEscape])
 
   useEffect(() => {
     if (!open) return
@@ -54,7 +64,12 @@ export function Modal({
     const focusTimer = window.setTimeout(() => {
       const dialog = dialogRef.current
       if (!dialog) return
-      const firstFocusable = dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+      // Avoid stealing focus if the user already focused something inside the dialog.
+      if (dialog.contains(document.activeElement) && document.activeElement !== dialog) return
+      const bodyInput = dialog.querySelector<HTMLElement>(
+        '.amb-modal-body input:not([disabled]), .amb-modal-body textarea:not([disabled]), .amb-modal-body select:not([disabled])',
+      )
+      const firstFocusable = bodyInput ?? dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
       if (firstFocusable) {
         firstFocusable.focus()
       } else {
@@ -63,9 +78,9 @@ export function Modal({
     }, 0)
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && closeOnEscape) {
+      if (event.key === 'Escape' && closeOnEscapeRef.current) {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab') return
@@ -97,7 +112,7 @@ export function Modal({
       document.body.style.overflow = previousOverflow
       previousFocusRef.current?.focus?.()
     }
-  }, [open, onClose, closeOnEscape])
+  }, [open])
 
   if (!open) return null
 
