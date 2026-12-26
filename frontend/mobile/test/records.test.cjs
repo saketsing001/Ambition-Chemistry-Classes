@@ -3,6 +3,33 @@ const assert = require('node:assert/strict')
 const { records, submit, day, period, progress } = require('../src/records.ts')
 const viewer = { role: 'STUDENT', token: 'fixture', studentId: 'fixture' }
 const signal = new AbortController().signal
+const { createSessionClient, refreshAttendance } = require('../src/queryClient.ts')
+
+test('separate session caches and check-in invalidation', async () => {
+  const client = createSessionClient()
+  const other = createSessionClient()
+  for (const key of ['home', 'attendance', 'progress', 'schedule']) {
+    client.setQueryData([key, 'fixture'], 1)
+    assert.equal(other.getQueryData([key, 'fixture']), undefined)
+  }
+  await refreshAttendance(client)
+  for (const key of ['home', 'attendance', 'progress', 'schedule']) {
+    assert.equal(client.getQueryState([key, 'fixture']).isInvalidated, key !== 'schedule')
+  }
+  assert.equal(client.getDefaultOptions().mutations.retry, false)
+  client.clear()
+  assert.equal(client.getQueryCache().getAll().length, 0)
+})
+
+test('clearing a session aborts its in-flight reads', async () => {
+  const client = createSessionClient()
+  let aborted = false
+  const read = client.fetchQuery({ queryKey: ['linked-students'], queryFn: ({ signal }) =>
+    new Promise(resolve => signal.addEventListener('abort', () => { aborted = true; resolve([]) })) })
+  client.clear()
+  await assert.rejects(read)
+  assert.equal(aborted, true)
+})
 
 test('IST calendar, leap month and exclusive end agree across devices', () => {
   assert.equal(day('2028-02-29T18:30:00Z'), '2028-03-01')

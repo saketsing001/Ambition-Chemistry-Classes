@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { AppState, Linking, ScrollView, View } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
@@ -29,7 +30,7 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
   const pending = useRef<Evidence | null>(null)
   const [show, setShow] = useState(false)
   const [ready, setReady] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const { mutate, isPending: busy } = useMutation({ mutationFn: run })
   const [error, setError] = useState('')
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
@@ -37,7 +38,6 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
         active.current?.abort()
         active.current = null
         setShow(false)
-        setBusy(false)
         setReady(false)
       }
     })
@@ -49,7 +49,6 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
     const job = new AbortController()
     active.current = job
     const { signal } = job
-    setBusy(true)
     setError('')
     try {
       if (!pending.current) {
@@ -63,7 +62,7 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
         const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
         if (signal.aborted) return
         const { latitude, longitude, accuracy } = fix.coords
-        if (fix.mocked || accuracy == null || accuracy > 30) throw Error('POOR_ACCURACY')
+        if (fix.mocked || accuracy == null || accuracy <= 0 || accuracy > 30) throw Error('POOR_ACCURACY')
         const photo = await camera.current?.takePictureAsync({ quality: 0.45, exif: false })
         if (!photo) throw Error('CAMERA')
         const file = new File(photo.uri)
@@ -87,7 +86,7 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
       setShow(false)
       setReady(false)
     } finally {
-      if (!signal.aborted) { active.current = null; setBusy(false) }
+      if (!signal.aborted) active.current = null
     }
   }
 
@@ -107,7 +106,7 @@ export function CheckIn({ viewer, lesson, done, cancel }: {
       'Attendance not confirmed. Check your connection and retry.'}</Label>}
     {error === 'DENIED' && <Button label="Open settings" onPress={() => void Linking.openSettings()} />}
     {busy || (show && !ready) ? <Label accessibilityLiveRegion="polite">Verifying…</Label> :
-      <Button label={pending.current ? 'Retry confirmation' : show ? 'Take selfie & confirm' : 'Open camera'} onPress={run} />}
+      <Button label={pending.current ? 'Retry confirmation' : show ? 'Take selfie & confirm' : 'Open camera'} onPress={() => mutate()} />}
     <Button inverse label="Back to attendance" onPress={cancel} />
   </ScrollView>
 }

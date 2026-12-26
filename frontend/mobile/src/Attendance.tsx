@@ -1,3 +1,5 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { refreshAttendance } from './queryClient'
 import { useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
@@ -49,36 +51,33 @@ function Calendar({ month, items, move }: { month: string; items: Mark[]; move: 
 export function Attendance({ session, onDenied }: { session: Viewer; onDenied?: () => void }) {
   const [month, setMonth] = useState(() => day(Date.now()).slice(0,7))
   const [lesson, setLesson] = useState<Mark>()
-  const [refresh, reload] = useState(0)
   const [success, setSuccess] = useState(false)
-  const [data, setData] = useState<{ items: Mark[]; summary: Summary } | null>()
+  const client = useQueryClient()
+  const scope = [session.role, session.studentId, month]
+  const history = useQuery({ queryKey: ['attendance', ...scope], queryFn: ({ signal }) => records(session, month, signal) })
+  const report = useQuery({ queryKey: ['progress', ...scope], queryFn: ({ signal }) => progress(session, month, signal) })
+  const error = history.error ?? report.error
   useEffect(() => {
-    const job = new AbortController()
-    setData(undefined)
-    Promise.all([records(session, month, job.signal), progress(session, month, job.signal)])
-      .then(([items, summary]) => { if (!job.signal.aborted) setData({ items, summary }) })
-      .catch(e => {
-        if (job.signal.aborted) return
-        setData(null)
-        if (['SESSION','STUDENT_NOT_FOUND','FORBIDDEN','404'].includes(e.message)) onDenied?.()
-      })
-    return () => job.abort()
-  }, [session.studentId, session.token, session.role, month, refresh])
+    if (error && ['SESSION','STUDENT_NOT_FOUND','FORBIDDEN','404'].includes(error.message)) onDenied?.()
+  }, [error])
+  const data = error ? null : history.data && report.data ? { items: history.data, summary: report.data } : undefined
+  function reload() {
+    void refreshAttendance(client)
+  }
   const student = session.role === 'STUDENT'
   if (lesson && student) return <CheckIn viewer={session} lesson={lesson} cancel={() => setLesson(undefined)}
-    done={() => { setLesson(undefined); setSuccess(true); reload(n => n + 1) }} />
+    done={() => { setLesson(undefined); setSuccess(true); reload() }} />
   const stats = data?.summary.attendance
   const today = day(Date.now())
   const eligible = data?.items.filter(row => !row.closedAt && row.status === 'UNMARKED' && day(row.startsAt) === today) ?? []
   function move(n: number) {
     setSuccess(false)
-    setData(undefined)
     setMonth(day(monthStart(month,n).getTime()).slice(0,7))
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
     <Label size={26} weight={700}>{student ? 'Attendance' : 'Attendance history'}</Label>
     {success && <Label accessibilityRole="alert" color={c.greenInk}>Attendance confirmed · Present</Label>}
-    {!data || !stats ? data === null ? <Button label="Could not load attendance · Retry" onPress={() => reload(n => n+1)} /> :
+    {!data || !stats ? data === null ? <Button label="Could not load attendance · Retry" onPress={() => reload()} /> :
       <Label>Loading attendance…</Label> : <>
       <View style={{ ...card, backgroundColor: student ? c.surface : c.royal }}>
         <Label color={student ? c.muted : c.surface}>MONTHLY ATTENDANCE · {month}</Label>
@@ -110,7 +109,7 @@ export function Attendance({ session, onDenied }: { session: Viewer; onDenied?: 
         <Label color={c.muted}>{new Date(row.startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</Label>
         <Label color={row.status === 'ABSENT' ? c.redInk : row.status === 'PRESENT' ? c.greenInk : c.deep}>{row.status}</Label>
       </View>)}
-      <Button inverse label="Refresh" onPress={() => reload(n => n+1)} />
+      <Button inverse label="Refresh" onPress={() => reload()} />
     </>}
   </ScrollView>
 }

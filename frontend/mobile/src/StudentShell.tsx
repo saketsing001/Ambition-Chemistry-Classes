@@ -1,3 +1,4 @@
+import { SessionQueries } from './SessionQueries'
 import { Schedule } from './Schedule'
 import { useEffect, useState, type ComponentType } from 'react'
 import { BackHandler, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
@@ -16,7 +17,7 @@ export type Props = {
 }
 
 export function StudentShell(props: Props) {
-  return <Navigator key={props.session?.studentId} {...props} />
+  return <SessionQueries token={props.session?.token}><Navigator key={props.session?.studentId} {...props} /></SessionQueries>
 }
 
 function Navigator({ session, screens, exit }: Props) {
