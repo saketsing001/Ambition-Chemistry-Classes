@@ -197,6 +197,18 @@ test('attendance HTTP journey with isolated storage, local OTP and PostgreSQL', 
     })
     assert.deepEqual(JSON.parse(output), { eligible: 1, present: 0, absent: 1 })
   })
+  await t.test('corrected enrollment end excludes a mark at the boundary without deleting it', async () => {
+    await db.enrollment.update({ where: { id: enrollment.id }, data: { endsAt: current.startsAt } })
+    const period = { batchId, from: at(-95), until: at(45), asOf: new Date() }
+    const query = new URLSearchParams({ batchId, from: period.from.toISOString(), until: period.until.toISOString() })
+    const history = await read('/students/' + owner.id + '/attendance?' + query, student)
+    assert.equal(history.status, 200)
+    assert.deepEqual((await history.json()).totals, { eligible: 1, present: 0, absent: 1, unmarked: 0 })
+    assert.deepEqual(await counts.forStudent(student.actor, owner.id, period), { eligible: 1, present: 0 })
+    assert.deepEqual(await closure.close(current.id), { eligible: 0, present: 0, absent: 0 })
+    assert.equal(await db.attendance.count(), 2)
+    assert.equal(await db.outboxEvent.count(), 1)
+  })
 })
 
 test('attendance policy and evidence parser reject invalid coordinates, config and spoofed fields', () => {
